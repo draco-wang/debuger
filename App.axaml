@@ -1,0 +1,143 @@
+<Application xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Class="Helper.App"
+             RequestedThemeVariant="Dark">
+
+    <Application.Resources>
+
+        <!-- ============ 字体（带回退，跨平台） ============ -->
+        <FontFamily x:Key="UiFont">PingFang SC, Microsoft YaHei UI, Noto Sans CJK SC, Segoe UI, sans-serif</FontFamily>
+        <FontFamily x:Key="MonoFont">Menlo, Consolas, monospace</FontFamily>
+
+        <!-- ============ 通用色板 ============ -->
+        <SolidColorBrush x:Key="BrushTextPrimary" Color="#E8EAED"/>
+        <SolidColorBrush x:Key="BrushTextSecondary" Color="#9AA1AE"/>
+        <SolidColorBrush x:Key="BrushTextDim" Color="#6E7686"/>
+        <SolidColorBrush x:Key="BrushAccent" Color="#3E7BFA"/>
+        <SolidColorBrush x:Key="BrushOk" Color="#4CC38A"/>
+        <SolidColorBrush x:Key="BrushWarn" Color="#F2A93B"/>
+        <SolidColorBrush x:Key="BrushStop" Color="#FF6B6B"/>
+
+    </Application.Resources>
+
+    <Application.Styles>
+        <FluentTheme/>
+
+        <!-- ============ 文本框全局样式（用途见类名：默认输入框 / logBox 日志框） ============ -->
+        <Style Selector="TextBox">
+            <Setter Property="Background" Value="#12151B"/>
+            <Setter Property="Foreground" Value="#E6E9EE"/>
+            <Setter Property="CaretBrush" Value="White"/>
+            <Setter Property="BorderBrush" Value="#3A3F4A"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="Padding" Value="8,5"/>
+            <Setter Property="FontSize" Value="12.5"/>
+            <Setter Property="FontFamily" Value="{StaticResource UiFont}"/>
+            <Setter Property="VerticalContentAlignment" Value="Center"/>
+        </Style>
+        <Style Selector="TextBox:focus">
+            <Setter Property="BorderBrush" Value="#3E7BFA"/>
+        </Style>
+        <Style Selector="TextBox.logBox">
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="Foreground" Value="#D5DAE1"/>
+            <Setter Property="CaretBrush" Value="#9AC2FF"/>
+            <Setter Property="FontFamily" Value="{StaticResource MonoFont}"/>
+            <Setter Property="FontSize" Value="12"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="Padding" Value="12,10"/>
+            <Setter Property="IsReadOnly" Value="True"/>
+            <Setter Property="TextWrapping" Value="NoWrap"/>
+            <Setter Property="VerticalContentAlignment" Value="Top"/>
+        </Style>
+
+        <!-- ============ 复选框全局样式（深色自绘模板） ============ -->
+        <Style Selector="CheckBox">
+            <Setter Property="Foreground" Value="#C9CDD6"/>
+            <Setter Property="FontSize" Value="12"/>
+            <Setter Property="FontFamily" Value="{StaticResource UiFont}"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="VerticalContentAlignment" Value="Center"/>
+            <Setter Property="Template">
+                <ControlTemplate TargetType="CheckBox">
+                    <StackPanel Orientation="Horizontal" Background="Transparent">
+                        <Grid Width="16" Height="16" VerticalAlignment="Center">
+                            <Border x:Name="Box" Background="#12151B" BorderBrush="#565D6B"
+                                    BorderThickness="1" CornerRadius="4"/>
+                            <Path x:Name="Check" Data="M 3.5,8.2 L 6.6,11.3 L 12.6,4.6"
+                                  Stroke="White" StrokeThickness="2" StrokeLineCap="Round"
+                                  IsVisible="False"/>
+                        </Grid>
+                        <ContentPresenter Margin="7,0,0,0" VerticalAlignment="Center"
+                                          Content="{TemplateBinding Content}"/>
+                    </StackPanel>
+                </ControlTemplate>
+            </Setter>
+        </Style>
+        <Style Selector="CheckBox:checked /template/ Border#Box">
+            <Setter Property="Background" Value="#3E7BFA"/>
+            <Setter Property="BorderBrush" Value="#3E7BFA"/>
+        </Style>
+        <Style Selector="CheckBox:checked /template/ Path#Check">
+            <Setter Property="IsVisible" Value="True"/>
+        </Style>
+        <Style Selector="CheckBox:pointerover /template/ Border#Box">
+            <Setter Property="BorderBrush" Value="#7FA8FF"/>
+        </Style>
+        <Style Selector="CheckBox:disabled">
+            <Setter Property="Opacity" Value="0.4"/>
+        </Style>
+
+        <!-- ============ 按钮（类：btnBase + btnPrimary / btnGhost / btnDanger） ============ -->
+        <Style Selector="Button.btnBase">
+            <Setter Property="Height" Value="30"/>
+            <Setter Property="FontSize" Value="12.5"/>
+            <Setter Property="FontFamily" Value="{StaticResource UiFont}"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Padding" Value="11,0"/>
+            <Setter Property="Template">
+                <ControlTemplate TargetType="Button">
+                    <Border x:Name="Bd"
+                            Background="{TemplateBinding Background}"
+                            BorderBrush="{TemplateBinding BorderBrush}"
+                            BorderThickness="{TemplateBinding BorderThickness}"
+                            CornerRadius="6"
+                            Padding="{TemplateBinding Padding}">
+                        <ContentPresenter HorizontalAlignment="Center"
+                                          VerticalAlignment="Center"
+                                          Content="{TemplateBinding Content}"/>
+                    </Border>
+                </ControlTemplate>
+            </Setter>
+        </Style>
+        <Style Selector="Button.btnBase:pointerover /template/ Border#Bd">
+            <Setter Property="Opacity" Value="0.85"/>
+        </Style>
+        <Style Selector="Button.btnBase:pressed /template/ Border#Bd">
+            <Setter Property="Opacity" Value="0.65"/>
+        </Style>
+        <Style Selector="Button.btnBase:disabled /template/ Border#Bd">
+            <Setter Property="Opacity" Value="0.35"/>
+        </Style>
+
+        <Style Selector="Button.btnPrimary">
+            <Setter Property="Background" Value="#3E7BFA"/>
+            <Setter Property="BorderBrush" Value="#3E7BFA"/>
+            <Setter Property="Foreground" Value="White"/>
+            <Setter Property="Padding" Value="14,0"/>
+        </Style>
+        <Style Selector="Button.btnGhost">
+            <Setter Property="Background" Value="#23262D"/>
+            <Setter Property="BorderBrush" Value="#3A3F4A"/>
+            <Setter Property="Foreground" Value="#D6DAE0"/>
+            <Setter Property="Padding" Value="11,0"/>
+        </Style>
+        <Style Selector="Button.btnDanger">
+            <Setter Property="Background" Value="#2A2226"/>
+            <Setter Property="BorderBrush" Value="#8A4B4B"/>
+            <Setter Property="Foreground" Value="#FF8F8F"/>
+            <Setter Property="Padding" Value="11,0"/>
+        </Style>
+
+    </Application.Styles>
+</Application>

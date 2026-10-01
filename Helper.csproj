@@ -1,0 +1,34 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <LangVersion>latest</LangVersion>
+    <RootNamespace>Helper</RootNamespace>
+    <AssemblyName>Helper</AssemblyName>
+    <Version>3.1.0</Version>
+    <!-- 应用图标：Windows 写进 exe；macOS 由 build-app.sh 拷 .icns；窗口图标用打包进资源的 png -->
+    <ApplicationIcon>assets/AppIcon.ico</ApplicationIcon>
+    <!-- Avalonia UI：Windows / macOS / Linux 三平台同一套 XAML -->
+    <AvaloniaUseCompiledBindingsByDefault>false</AvaloniaUseCompiledBindingsByDefault>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Avalonia" Version="11.3.20" />
+    <PackageReference Include="Avalonia.Desktop" Version="11.3.20" />
+    <PackageReference Include="Avalonia.Themes.Fluent" Version="11.3.20" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- appsettings.json 是「首次运行模板」：随构建/发布复制到程序目录，
+         程序首次运行会把它复制到用户配置目录（~/.config/helper，之后只读写该目录）。 -->
+    <None Update="appsettings.json" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+
+    <!-- 窗口 / 任务栏图标（由 build-icon.sh 从 AppIcon.svg 生成） -->
+    <AvaloniaResource Include="assets/AppIcon.png" />
+  </ItemGroup>
+
+</Project>

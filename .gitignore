@@ -1,0 +1,27 @@
+# build outputs
+bin/
+obj/
+.build/
+release/
+dist/
+
+# publish artifacts
+publish/
+*.app
+
+# user/config
+config.json
+appsettings.Development.json
+*.local
+
+# IDE
+.idea/
+.vscode/
+.vs/
+*.user
+
+# OS
+.DS_Store
+
+# logs
+*.log
