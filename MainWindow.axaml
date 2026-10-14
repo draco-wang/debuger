@@ -70,14 +70,25 @@
                               VerticalContentAlignment="Center"
                               SelectionChanged="OnWorkspaceSelectionChanged"
                               ToolTip.Tip="工作区 = 一个项目（一块根目录 + 它自己的一套服务清单）。切换即刻生效：会先结束当前工作区在跑的进程，再整份换掉左侧服务列表">
+                        <!-- 展开列表：名称 + 根目录摘要，一行横排 -->
                         <ComboBox.ItemTemplate>
                             <DataTemplate>
-                                <StackPanel>
-                                    <TextBlock Text="{Binding DisplayName}" FontSize="12.5"/>
-                                    <TextBlock Text="{Binding Summary}" FontSize="10" Foreground="#8A93A3"/>
-                                </StackPanel>
+                                <Grid ColumnDefinitions="Auto,*">
+                                    <TextBlock Grid.Column="0" Text="{Binding DisplayName}" FontSize="12.5"
+                                               VerticalAlignment="Center"/>
+                                    <TextBlock Grid.Column="1" Text="{Binding Summary}" FontSize="10"
+                                               Foreground="#8A93A3" VerticalAlignment="Center"
+                                               Margin="8,0,0,0" TextTrimming="CharacterEllipsis"/>
+                                </Grid>
                             </DataTemplate>
                         </ComboBox.ItemTemplate>
+                        <!-- 关着的选中框：只显示工作区名称，不显示路径 -->
+                        <ComboBox.SelectionBoxItemTemplate>
+                            <DataTemplate>
+                                <TextBlock Text="{Binding DisplayName}" FontSize="12.5"
+                                           VerticalAlignment="Center"/>
+                            </DataTemplate>
+                        </ComboBox.SelectionBoxItemTemplate>
                     </ComboBox>
                     <Button x:Name="BtnWorkspaces" Classes="btnBase btnGhost" Content="管理工作区"
                             Margin="8,0,0,0" Click="OnManageWorkspaces"/>
