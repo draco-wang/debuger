@@ -23,7 +23,10 @@ internal static class DeployRunner
     public static string TitleOf(ServiceDef def) => string.IsNullOrWhiteSpace(def.Title) ? def.Id : def.Title;
 
     /// <summary>执行该服务的部署，逐行回调输出；返回退出码（失败为 -1）。</summary>
-    public static async Task<int> RunAsync(ServiceDef def, Action<string> onLine)
+    /// <param name="def">服务定义。</param>
+    /// <param name="root">该服务所属工作区的根目录（多工作区同时运行时不读全局当前工作区）。</param>
+    /// <param name="onLine">逐行输出回调。</param>
+    public static async Task<int> RunAsync(ServiceDef def, string root, Action<string> onLine)
     {
         var kind = def.DeployKind;
 
@@ -38,14 +41,14 @@ internal static class DeployRunner
             return -1;
         }
 
-        var root = AppState.WorkspaceRoot?.Trim() ?? "";
+        root = root?.Trim() ?? "";
         if (root.Length == 0 || !Directory.Exists(root))
         {
             onLine("未设置工作区根目录，无法部署：请先在主窗口填写「工作区根目录」。");
             return -1;
         }
 
-        var projectDir = def.ResolveWorkDir();
+        var projectDir = def.ResolveWorkDir(root);
         if (!Directory.Exists(projectDir))
         {
             onLine($"项目目录不存在，无法部署：{projectDir}");
@@ -128,8 +131,8 @@ internal static class DeployRunner
         sb.AppendLine($"APP_NAME={Quote(def.DeployName)}");
         sb.AppendLine($"APP_PORT={def.DeployPort}");
         sb.AppendLine($"REMOTE_ROOT={Quote(DefaultIfEmpty(def.Deploy.RemoteRoot, "/root/deploy"))}");
-        sb.AppendLine($"BASE_IMAGE={Quote(BaseImageOf(def).Replace("{Project}", def.ProjectName))}");
-        sb.AppendLine($"ENTRY={Quote(EntryOf(def))}");
+        sb.AppendLine($"BASE_IMAGE={Quote(BaseImageOf(def).Replace("{Project}", def.ProjectNameFor(root)))}");
+        sb.AppendLine($"ENTRY={Quote(EntryOf(def, root))}");
         sb.AppendLine($"BUILD_CMD={Quote(BuildCommandOf(def))}");
         sb.AppendLine($"INSTALL_CMD={Quote(InstallCommandOf(def))}");
         sb.AppendLine($"OUTPUT_DIR={Quote(DefaultIfEmpty(OutputDirOf(def), "dist"))}");
@@ -154,7 +157,7 @@ PORT_ARGS=""
 
         if (UsesContainer(kind))
         {
-            sb.AppendLine(PutDockerfileFunction(def, kind));
+            sb.AppendLine(PutDockerfileFunction(def, kind, root));
             sb.AppendLine(ContainerTail);
         }
 
@@ -294,13 +297,13 @@ run_container() {
 """;
 
     /// <summary>按框架生成的 put_dockerfile 函数（heredoc 原文整段传到远端）。</summary>
-    private static string PutDockerfileFunction(ServiceDef def, string kind)
+    private static string PutDockerfileFunction(ServiceDef def, string kind, string root)
     {
         var sb = new StringBuilder();
         sb.AppendLine("put_dockerfile() {");
         sb.AppendLine("  log \"生成 Dockerfile -> $1/Dockerfile\"");
         sb.AppendLine("  remote \"cat > '$1/Dockerfile'\" <<'__HELPER_DOCKERFILE__'");
-        sb.Append(GeneratedDockerfile(def, kind));
+        sb.Append(GeneratedDockerfile(def, kind, root));
         sb.AppendLine("__HELPER_DOCKERFILE__");
         sb.AppendLine("}");
         return sb.ToString();
@@ -309,10 +312,10 @@ run_container() {
     // ---------- 生成 Dockerfile ----------
 
     /// <summary>项目里没有 Dockerfile 时，按框架生成一份可直接构建的 Dockerfile。</summary>
-    private static string GeneratedDockerfile(ServiceDef def, string kind)
+    private static string GeneratedDockerfile(ServiceDef def, string kind, string root)
     {
         var image = BaseImageOf(def);
-        var entry = EntryOf(def);
+        var entry = EntryOf(def, root);
         var port = def.DeployPort;
         var build = BuildCommandOf(def);
         var install = InstallCommandOf(def);
@@ -414,10 +417,10 @@ run_container() {
     private static string BaseImageOf(ServiceDef def)
         => DefaultIfEmpty(def.Deploy.BaseImage, DefaultIfEmpty(def.Profile.BaseImage, "alpine:3.20"));
 
-    private static string EntryOf(ServiceDef def)
+    private static string EntryOf(ServiceDef def, string root)
     {
         var entry = DefaultIfEmpty(def.Deploy.Entry, def.Profile.Entry);
-        return entry.Replace("{Project}", def.ProjectName);
+        return entry.Replace("{Project}", def.ProjectNameFor(root));
     }
 
     private static string BuildCommandOf(ServiceDef def)

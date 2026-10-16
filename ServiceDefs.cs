@@ -140,47 +140,52 @@ public sealed class ServiceDef
     [JsonIgnore]
     public int DeployPort => Deploy.Port ?? (Ports is { Length: > 0 } ? Ports[0] : 0);
 
+    /// <summary>用<b>当前</b>工作区的根解析工作目录（单工作区场景，如部署）。</summary>
+    public string ResolveWorkDir() => ResolveWorkDir(AppState.WorkspaceRoot);
+
     /// <summary>
-    /// 工作目录的绝对路径：绝对路径原样使用，相对路径拼在工作区根下。
+    /// 工作目录的绝对路径：绝对路径原样使用，相对路径拼在传入的工作区根下。
+    /// 多工作区同时运行时，每个会话传<b>自己工作区</b>的根（见 <see cref="ServiceSession"/>），
+    /// 而不是全局的 <see cref="AppState.WorkspaceRoot"/>。
     /// </summary>
-    public string ResolveWorkDir()
+    public string ResolveWorkDir(string? root)
     {
         var dir = WorkingDirectory ?? "";
         if (Path.IsPathRooted(dir))
             return dir;
-        var root = AppState.WorkspaceRoot?.Trim().TrimEnd('\\', '/') ?? "";
-        return root.Length == 0 ? dir : Path.Combine(root, dir);
+        var r = (root ?? "").Trim().TrimEnd('\\', '/');
+        return r.Length == 0 ? dir : Path.Combine(r, dir);
     }
 
+    /// <summary>工程名：用<b>当前</b>工作区的根解析（单工作区场景）。</summary>
+    [JsonIgnore]
+    public string ProjectName => ProjectNameFor(AppState.WorkspaceRoot);
+
     /// <summary>
-    /// 工程名：用于把部署入口里的 <c>{Project}</c>（如 <c>{Project}.dll</c>）替换成真实名称。
+    /// 工程名（带工作区根参数）：用于把部署入口里的 <c>{Project}</c>（如 <c>{Project}.dll</c>）替换成真实名称。
     /// 优先取目录里的第一个 *.csproj / *.fsproj 名，其次目录名。
     /// </summary>
-    [JsonIgnore]
-    public string ProjectName
+    public string ProjectNameFor(string? root)
     {
-        get
+        var dir = ResolveWorkDir(root);
+        try
         {
-            var dir = ResolveWorkDir();
-            try
+            if (Directory.Exists(dir))
             {
-                if (Directory.Exists(dir))
-                {
-                    var proj = Directory.EnumerateFiles(dir, "*.csproj")
-                        .Concat(Directory.EnumerateFiles(dir, "*.fsproj"))
-                        .Select(Path.GetFileNameWithoutExtension)
-                        .FirstOrDefault(n => !string.IsNullOrEmpty(n));
-                    if (!string.IsNullOrEmpty(proj))
-                        return proj!;
-                }
+                var proj = Directory.EnumerateFiles(dir, "*.csproj")
+                    .Concat(Directory.EnumerateFiles(dir, "*.fsproj"))
+                    .Select(Path.GetFileNameWithoutExtension)
+                    .FirstOrDefault(n => !string.IsNullOrEmpty(n));
+                if (!string.IsNullOrEmpty(proj))
+                    return proj!;
             }
-            catch
-            {
-                // 目录不可读：退回目录名
-            }
-            var name = Path.GetFileName(dir.TrimEnd('\\', '/'));
-            return string.IsNullOrWhiteSpace(name) ? (Id ?? "") : name;
         }
+        catch
+        {
+            // 目录不可读：退回目录名
+        }
+        var name = Path.GetFileName(dir.TrimEnd('\\', '/'));
+        return string.IsNullOrWhiteSpace(name) ? (Id ?? "") : name;
     }
 
     // ---------- 当前清单（由 <see cref="Workspaces"/> 按当前工作区注入） ----------

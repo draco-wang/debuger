@@ -27,7 +27,7 @@
          程序首次运行会把它复制到用户配置目录（~/.config/helper，之后只读写该目录）。 -->
     <None Update="appsettings.json" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
 
-    <!-- 窗口 / 任务栏图标（由 build-icon.sh 从 AppIcon.svg 生成） -->
+    <!-- 窗口 / 任务栏图标 -->
     <AvaloniaResource Include="assets/AppIcon.png" />
   </ItemGroup>
 

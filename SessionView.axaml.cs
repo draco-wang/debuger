@@ -160,7 +160,7 @@ public sealed partial class SessionView : UserControl
         Enqueue($"===== 部署 {DeployRunner.TitleOf(def)} 开始 =====", system: true);
         try
         {
-            var code = await DeployRunner.RunAsync(def, line => Enqueue(line, system: true));
+            var code = await DeployRunner.RunAsync(def, _session.WorkspaceRoot, line => Enqueue(line, system: true));
             Enqueue($"===== 部署结束（退出码 {code}）=====", system: true);
         }
         finally

@@ -69,24 +69,32 @@
                     <ComboBox x:Name="WorkspacePicker" Width="250" Height="40"
                               VerticalContentAlignment="Center"
                               SelectionChanged="OnWorkspaceSelectionChanged"
-                              ToolTip.Tip="工作区 = 一个项目（一块根目录 + 它自己的一套服务清单）。切换即刻生效：会先结束当前工作区在跑的进程，再整份换掉左侧服务列表">
-                        <!-- 展开列表：名称 + 根目录摘要，一行横排 -->
+                              ToolTip.Tip="工作区 = 一个项目（一块根目录 + 它自己的一套服务清单）。切换即刻生效：整份换掉左侧服务列表，其它工作区在跑的进程保持运行（下拉里标「● 运行中 N」）">
+                        <!-- 展开列表：名称 + 根目录摘要 + 「运行中」标记，一行横排 -->
                         <ComboBox.ItemTemplate>
                             <DataTemplate>
-                                <Grid ColumnDefinitions="Auto,*">
+                                <Grid ColumnDefinitions="Auto,*,Auto">
                                     <TextBlock Grid.Column="0" Text="{Binding DisplayName}" FontSize="12.5"
                                                VerticalAlignment="Center"/>
                                     <TextBlock Grid.Column="1" Text="{Binding Summary}" FontSize="10"
                                                Foreground="#8A93A3" VerticalAlignment="Center"
                                                Margin="8,0,0,0" TextTrimming="CharacterEllipsis"/>
+                                    <TextBlock Grid.Column="2" Text="{Binding RunningText}" FontSize="10.5"
+                                               Foreground="#4CC38A" VerticalAlignment="Center"
+                                               Margin="10,0,0,0" IsVisible="{Binding HasRunning}"/>
                                 </Grid>
                             </DataTemplate>
                         </ComboBox.ItemTemplate>
-                        <!-- 关着的选中框：只显示工作区名称，不显示路径 -->
+                        <!-- 关着的选中框：显示工作区名称与运行中标记，不显示路径 -->
                         <ComboBox.SelectionBoxItemTemplate>
                             <DataTemplate>
-                                <TextBlock Text="{Binding DisplayName}" FontSize="12.5"
-                                           VerticalAlignment="Center"/>
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock Text="{Binding DisplayName}" FontSize="12.5"
+                                               VerticalAlignment="Center"/>
+                                    <TextBlock Text="{Binding RunningText}" FontSize="10.5"
+                                               Foreground="#4CC38A" VerticalAlignment="Center"
+                                               Margin="8,0,0,0" IsVisible="{Binding HasRunning}"/>
+                                </StackPanel>
                             </DataTemplate>
                         </ComboBox.SelectionBoxItemTemplate>
                     </ComboBox>

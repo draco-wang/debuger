@@ -26,10 +26,17 @@ public sealed class ServiceSession
     private static readonly Regex AnsiRegex = new(@"\x1B\[[0-9;?]*[ -/]*[@-~]", RegexOptions.Compiled);
 
     private readonly SemaphoreSlim _opGate = new(1, 1);
+    private readonly Func<string>? _rootProvider;
     private Process? _proc;
     private bool _killRequested;
 
     public ServiceDef Def { get; }
+
+    /// <summary>
+    /// 本会话所属工作区的根目录。多工作区同时运行时由 <see cref="WorkspaceRuntime"/> 注入
+    /// （每次启动/重启都取最新值），相对工作目录据此解析，不读全局的 <see cref="AppState.WorkspaceRoot"/>。
+    /// </summary>
+    public string WorkspaceRoot => (_rootProvider?.Invoke() ?? AppState.WorkspaceRoot ?? "").Trim();
     public SessionState State { get; private set; } = SessionState.Stopped;
     public int? Pid => _proc is { HasExited: false } ? _proc.Id : null;
     public bool IsRunning => _proc is { HasExited: false };
@@ -48,9 +55,14 @@ public sealed class ServiceSession
     /// <summary>把一条消息打印到该会话面板（类内触发 SystemMessage）。</summary>
     public void LogToPanel(string message) => SystemMessage?.Invoke(message);
 
-    public ServiceSession(ServiceDef def)
+    /// <param name="def">服务定义。</param>
+    /// <param name="rootProvider">
+    /// 所属工作区的根目录提供者（多工作区同时运行时由运行时注入）；为空则回退到全局当前工作区根。
+    /// </param>
+    public ServiceSession(ServiceDef def, Func<string>? rootProvider = null)
     {
         Def = def;
+        _rootProvider = rootProvider;
     }
 
     // ---------- 对外操作（fire & forget） ----------
@@ -116,7 +128,7 @@ public sealed class ServiceSession
         SystemMessage?.Invoke($"启动：{Def.Title}");
         SystemMessage?.Invoke($"命令：{Def.CommandLine}");
 
-        var workDir = Def.ResolveWorkDir();
+        var workDir = Def.ResolveWorkDir(WorkspaceRoot);
         SystemMessage?.Invoke($"目录：{workDir}");
         if (!Directory.Exists(workDir))
         {

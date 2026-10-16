@@ -5,8 +5,9 @@
 
 ## 主要能力
 
-- **多工作区（多项目）**：一个工作区 = 一个项目（一块根目录 + 它自己的一套服务清单），可以配置两个或更多；
-  顶部下拉切换，切换即停掉旧项目在跑的进程并整份换掉左侧服务列表，无需重启程序。
+- **多工作区（多项目，可同时运行）**：一个工作区 = 一个项目（一块根目录 + 它自己的一套服务清单），可以配置两个或更多；
+  顶部下拉切换只整份换掉左侧服务列表与右侧详情，**不结束**其它工作区在跑的进程——各工作区的调试进程可同时运行，
+  下拉里用「● 运行中 N」标出哪些项目还在后台跑，切回来日志与进程原样恢复。
 - **多进程调试**：每个服务单独启动 / 停止 / 重启，日志按服务分栏、实时滚动；启动前清理端口残留、清理前端预构建缓存，串行启动并等待端口就绪。
 - **框架类型可选**：在「服务设置」里选框架（.NET / Vue / React / Node / Python / Go / Java / 静态站 / 自定义…），
   启动命令、参数、端口、地址、部署方式、基础镜像、构建命令等默认值自动带出；手改过的字段不会被再次切换框架时覆盖。
@@ -23,9 +24,6 @@ dotnet run
 # 打包 macOS 独立应用（自包含，目标机无需装 .NET）→ 默认输出到桌面
 ./build-app.sh                # Apple 芯片
 ./build-app.sh osx-x64        # Intel
-
-# 改应用图标：编辑 assets/AppIcon.svg 后重新生成 .icns / .ico / .png
-./build-icon.sh
 ```
 
 首次运行会在**用户配置目录**下的 `helper` 文件夹里建立配置：
@@ -60,8 +58,11 @@ Windows `%APPDATA%\Helper`、Linux `$XDG_CONFIG_HOME/Helper`）里的配置。
 - **服务清单**：每个工作区各自一套，互不影响；「服务设置」只改当前工作区。
 - **文件**：`~/.config/helper/<工作区名>.json`，一个工作区一个文件；改名会同步改名文件，删除工作区会删掉对应文件。
 
-切换工作区（顶部下拉）**立即生效**：先结束当前工作区在跑的进程（有进程时会先确认），
-再把根目录与服务清单换成目标工作区的，并记住选择（写回 `~/.config/helper/appsettings.json` 的 `Helper:ActiveWorkspace`）。
+切换工作区（顶部下拉）**立即生效**且**不打断其它工作区**：只把根目录与服务清单换成目标工作区的、并整份换掉左侧列表与右侧详情；
+**其它工作区在跑的进程保持运行**（下拉里标「● 运行中 N」，切回来日志与进程原样恢复）。选择会记住（写回
+`~/.config/helper/appsettings.json` 的 `Helper:ActiveWorkspace`）。
+
+同时运行多个工作区时，请让各自的端口不要冲突：启动前会按端口清理残留进程（孤儿/外部实例），端口相同时会互相影响。
 
 初次使用：
 
@@ -191,6 +192,7 @@ Windows `%APPDATA%\Helper`、Linux `$XDG_CONFIG_HOME/Helper`）里的配置。
 ```
 Frameworks.cs               框架档案目录（技术栈 → 调试/部署默认值）
 Workspaces.cs               工作区（= 项目）：WorkspaceDef + 工作区集合读写/迁移/当前选择
+WorkspaceRuntime.cs         一个工作区的运行时（会话/视图/根目录）+ 下拉项（含「运行中」标记）
 ServiceDefs.cs              ServiceDef（服务项）与 DeployConfig（部署配置）
 ServiceSession.cs           单个进程的启动/结束/日志转发、端口清理
 DeployRunner.cs             按框架/部署方式生成并执行部署脚本
@@ -201,6 +203,5 @@ ConfigIO.cs / AppConfig.cs  配置读写、导入导出、用户配置目录（~
 ObservableSession.cs        进程状态 → 界面绑定
 SessionView.* / SystemLogView.*  日志面板
 build-app.sh                macOS 打包脚本
-build-icon.sh               从 assets/AppIcon.svg 生成 .icns / .ico / .png 全平台图标
 assets/AppIcon.svg          应用图标源文件（终端 >_ + 起飞火箭）
 ```
