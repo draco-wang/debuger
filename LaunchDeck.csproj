@@ -6,10 +6,13 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
     <LangVersion>latest</LangVersion>
-    <RootNamespace>Helper</RootNamespace>
-    <AssemblyName>Helper</AssemblyName>
+    <RootNamespace>LaunchDeck</RootNamespace>
+    <AssemblyName>LaunchDeck</AssemblyName>
+    <Product>LaunchDeck</Product>
+    <AssemblyTitle>LaunchDeck</AssemblyTitle>
+    <Description>LaunchDeck —— 跨平台桌面「调试 + 部署」工作台：多工作区多进程日志、按框架启动/调试与一键部署。</Description>
     <Version>3.1.0</Version>
-    <!-- 应用图标：Windows 写进 exe；macOS 由 build-app.sh 拷 .icns；窗口图标用打包进资源的 png -->
+    <!-- 应用图标：Windows 写进 exe；macOS 由 build.sh 拷 .icns；窗口图标用打包进资源的 png -->
     <ApplicationIcon>assets/AppIcon.ico</ApplicationIcon>
     <!-- Avalonia UI：Windows / macOS / Linux 三平台同一套 XAML -->
     <AvaloniaUseCompiledBindingsByDefault>false</AvaloniaUseCompiledBindingsByDefault>
@@ -24,7 +27,7 @@
 
   <ItemGroup>
     <!-- appsettings.json 是「首次运行模板」：随构建/发布复制到程序目录，
-         程序首次运行会把它复制到用户配置目录（~/.config/helper，之后只读写该目录）。 -->
+         程序首次运行会把它复制到用户配置目录（~/.config/launchdeck，之后只读写该目录）。 -->
     <None Update="appsettings.json" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
 
     <!-- 窗口 / 任务栏图标 -->

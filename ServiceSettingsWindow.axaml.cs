@@ -6,7 +6,7 @@ using System.Runtime.CompilerServices;
 using Avalonia.Controls;
 using Avalonia.Interactivity;
 
-namespace Helper;
+namespace LaunchDeck;
 
 /// <summary>
 /// 可编辑的一行服务项（绑定到设置窗口表单）。
@@ -216,7 +216,7 @@ public sealed class EditableServiceRow : INotifyPropertyChanged
         => PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(name));
 }
 
-/// <summary>服务设置窗口：字段编辑 → 保存写回 appsettings.json 里<b>当前工作区</b>的 Helper:Workspaces[i].Services。</summary>
+/// <summary>服务设置窗口：字段编辑 → 保存写回 appsettings.json 里<b>当前工作区</b>的 LaunchDeck:Workspaces[i].Services。</summary>
 public partial class ServiceSettingsWindow : Window
 {
     private readonly System.Collections.ObjectModel.ObservableCollection<EditableServiceRow> _rows = new();
@@ -312,7 +312,7 @@ public partial class ServiceSettingsWindow : Window
 
         try
         {
-            // 只替换当前工作区的服务清单，其它工作区、设置项与 Helper 节以外的内容保持不变
+            // 只替换当前工作区的服务清单，其它工作区、设置项与 LaunchDeck 节以外的内容保持不变
             Workspaces.ReplaceActiveServices(defs);
 
             HintText.Text = $"已保存 {defs.Count} 项到工作区「{Workspaces.ActiveName}」（{Workspaces.ActiveFileDisplay}）";

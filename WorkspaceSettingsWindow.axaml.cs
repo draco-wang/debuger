@@ -7,7 +7,7 @@ using Avalonia.Controls;
 using Avalonia.Interactivity;
 using Avalonia.Platform.Storage;
 
-namespace Helper;
+namespace LaunchDeck;
 
 /// <summary>「工作区」对话框里可编辑的一行：名称 + 根目录。</summary>
 public sealed class EditableWorkspaceRow : INotifyPropertyChanged

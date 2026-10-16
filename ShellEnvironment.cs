@@ -1,6 +1,6 @@
 using System.Diagnostics;
 
-namespace Helper;
+namespace LaunchDeck;
 
 /// <summary>
 /// 给子进程准备一份「够用」的环境变量。

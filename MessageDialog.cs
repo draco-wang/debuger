@@ -3,7 +3,7 @@ using Avalonia.Controls;
 using Avalonia.Layout;
 using Avalonia.Media;
 
-namespace Helper;
+namespace LaunchDeck;
 
 /// <summary>
 /// Avalonia 没有内置 MessageBox，这里用一个小窗口实现确定 / 是否两种对话框。

@@ -8,7 +8,7 @@ using Avalonia.Interactivity;
 using Avalonia.Platform.Storage;
 using Avalonia.Threading;
 
-namespace Helper;
+namespace LaunchDeck;
 
 /// <summary>
 /// 主窗口：左侧服务列表（含顶部固定“系统/工具日志”格 + 当前工作区的服务，页面内切换）+ 右侧详情 + 全局操作。
@@ -403,7 +403,7 @@ public sealed partial class MainWindow : Window
         await StartServicesSequentiallyAsync(targets);
     }
 
-    /// <summary>打开“服务设置”窗口：编辑<b>当前工作区</b>的服务清单（保存写回 Helper:Workspaces[i].Services）。</summary>
+    /// <summary>打开“服务设置”窗口：编辑<b>当前工作区</b>的服务清单（保存写回 LaunchDeck:Workspaces[i].Services）。</summary>
     private void OnSettings(object? sender, RoutedEventArgs e)
     {
         var win = new ServiceSettingsWindow(_savedPath =>
@@ -601,7 +601,7 @@ public sealed partial class MainWindow : Window
             var file = await top.StorageProvider.SaveFilePickerAsync(new FilePickerSaveOptions
             {
                 Title = "导出配置",
-                SuggestedFileName = "helper-config.json",
+                SuggestedFileName = "launchdeck-config.json",
                 DefaultExtension = "json",
                 FileTypeChoices = new[] { JsonConfigType },
             });

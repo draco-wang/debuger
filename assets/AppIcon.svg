@@ -1,5 +1,5 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024" role="img" aria-label="调试 / 部署助手">
-  <title>调试 / 部署助手</title>
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024" role="img" aria-label="LaunchDeck 调试 / 部署工作台">
+  <title>LaunchDeck</title>
   <defs>
     <!-- 背景：深靛蓝到近黑 -->
     <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">

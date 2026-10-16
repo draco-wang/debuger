@@ -3,7 +3,7 @@ using System.Runtime.CompilerServices;
 using Avalonia.Media;
 using Avalonia.Threading;
 
-namespace Helper;
+namespace LaunchDeck;
 
 /// <summary>
 /// 服务进程的 UI 视图模型：把 ServiceSession 的后台事件翻译为可绑定的显示属性。

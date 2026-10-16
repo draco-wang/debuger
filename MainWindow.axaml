@@ -1,7 +1,7 @@
-<Window x:Class="Helper.MainWindow"
+<Window x:Class="LaunchDeck.MainWindow"
         xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="调试 / 部署助手"
+        Title="LaunchDeck — 调试 / 部署"
         Icon="/assets/AppIcon.png"
         Width="1300" Height="860"
         MinWidth="1100" MinHeight="620"
@@ -54,7 +54,7 @@
                     <StackPanel Orientation="Horizontal">
                         <Ellipse Width="11" Height="11" Fill="#3E7BFA"
                                  VerticalAlignment="Center" Margin="0,0,9,0"/>
-                        <TextBlock Text="调试 / 部署助手" FontSize="15.5" FontWeight="SemiBold"
+                        <TextBlock Text="LaunchDeck" FontSize="15.5" FontWeight="SemiBold"
                                    Foreground="White"/>
                     </StackPanel>
                     <TextBlock Text="多进程日志 · 各服务单独启动 / 停止 · 按框架调试与部署" FontSize="10.5"

@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 
-namespace Helper;
+namespace LaunchDeck;
 
 /// <summary>部署方式下拉项（键 + 显示名）。</summary>
 public sealed class DeployKindOption

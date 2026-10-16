@@ -1,6 +1,6 @@
 <Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        x:Class="Helper.ServiceSettingsWindow"
+        x:Class="LaunchDeck.ServiceSettingsWindow"
         Title="服务设置"
         Icon="/assets/AppIcon.png"
         Width="940" Height="780"
@@ -20,7 +20,7 @@
 
     <DockPanel Margin="16">
         <TextBlock DockPanel.Dock="Top"
-                   Text="服务配置（只改当前工作区）：先选框架类型（命令/端口/部署方式自动带出），保存写回该工作区自己的配置文件 helper/&lt;工作区名&gt;.json；没有进程在跑时立即生效，否则需停止后重启"
+                   Text="服务配置（只改当前工作区）：先选框架类型（命令/端口/部署方式自动带出），保存写回该工作区自己的配置文件 launchdeck/&lt;工作区名&gt;.json；没有进程在跑时立即生效，否则需停止后重启"
                    FontSize="12.5" Foreground="#C7CCD4" TextWrapping="Wrap" Margin="0,0,0,8"/>
 
         <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal"

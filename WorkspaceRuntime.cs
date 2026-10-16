@@ -3,7 +3,7 @@ using System.ComponentModel;
 using System.Linq;
 using System.Runtime.CompilerServices;
 
-namespace Helper;
+namespace LaunchDeck;
 
 /// <summary>
 /// 一个工作区的运行时：该工作区自己的服务会话、日志视图，以及<b>捕获的根目录</b>。

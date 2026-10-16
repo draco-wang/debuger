@@ -4,7 +4,7 @@ using System.Text;
 using Avalonia.Controls;
 using Avalonia.Threading;
 
-namespace Helper;
+namespace LaunchDeck;
 
 /// <summary>
 /// “系统 / 工具日志”页：集中显示调试工具自身产生的全局消息

@@ -1,6 +1,6 @@
 using Avalonia;
 
-namespace Helper;
+namespace LaunchDeck;
 
 internal static class Program
 {

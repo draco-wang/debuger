@@ -5,14 +5,14 @@ using System.Linq;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 
-namespace Helper;
+namespace LaunchDeck;
 
 /// <summary>
-/// 配置的导入 / 导出。日常配置是「一个工作区一个文件」（<c>~/.config/helper/*.json</c>），
+/// 配置的导入 / 导出。日常配置是「一个工作区一个文件」（<c>~/.config/launchdeck/*.json</c>），
 /// 导入 / 导出则用<b>单文件</b>形式把整套环境（全部工作区 + 各自的服务清单 + 部署配置 + 设置项）
 /// 打包，便于换机、备份或分享：
 /// <code>
-/// { "Helper": {
+/// { "LaunchDeck": {
 ///     "Version": 3, "ActiveWorkspace": "主站",
 ///     "AutoScroll": true, "AutoStartOnOpen": false, "KillOnExit": true,
 ///     "Workspaces": [ { "Name": "主站", "Root": "…", "Services": [ … ] }, … ] } }
@@ -25,7 +25,7 @@ internal static class ConfigIO
     /// <summary>配置结构版本号（写入每个配置文件的 Version，便于以后按版本迁移）。</summary>
     public const int CurrentVersion = 3;
 
-    /// <summary>Helper 节里参与导入/导出的设置键（工作区单独处理，见 <see cref="Workspaces"/>）。</summary>
+    /// <summary>配置节里参与导入/导出的设置键（工作区单独处理，见 <see cref="Workspaces"/>）。</summary>
     private static readonly string[] SettingsKeys =
     {
         "AutoScroll", "AutoStartOnOpen", "KillOnExit",
@@ -71,14 +71,15 @@ internal static class ConfigIO
         var doc = JsonNode.Parse(text, documentOptions: AppConfig.DocOptions) as JsonObject
                   ?? throw new InvalidDataException("配置文件顶层不是 JSON 对象");
 
-        // 兼容几种写法：{ "Helper": { … } } / { "Workspace": { … } } / 文件本身就是内容
+        // 兼容几种写法：{ "LaunchDeck": { … } } / { "Workspace": { … } } / 文件本身就是内容
+        // （更名前叫 Helper，旧文件里的 "Helper" 节也认，见 AppConfig.FindSection）
         var incoming = doc["Workspace"] as JsonObject
-                       ?? doc[AppConfig.SectionName] as JsonObject
+                       ?? AppConfig.FindSection(doc)
                        ?? doc;
 
         var imported = ReadWorkspaces(incoming);
         if (imported.Count == 0)
-            throw new InvalidDataException("配置文件里没有工作区：既没有 Helper:Workspaces，也没有 Name/Root + Services");
+            throw new InvalidDataException("配置文件里没有工作区：既没有 LaunchDeck:Workspaces，也没有 Name/Root + Services");
 
         var wholeSet = incoming["Workspaces"] is JsonArray { Count: > 0 };
 

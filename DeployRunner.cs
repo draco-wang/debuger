@@ -4,7 +4,7 @@ using System.IO;
 using System.Text;
 using System.Threading.Tasks;
 
-namespace Helper;
+namespace LaunchDeck;
 
 /// <summary>
 /// 部署执行器：把服务项的「框架 + 部署配置」翻译成一段 bash 脚本并执行。
@@ -76,7 +76,7 @@ internal static class DeployRunner
         }
 
         var script = BuildScript(def, kind, root, projectDir, host);
-        var scriptPath = Path.Combine(Path.GetTempPath(), $"helper-deploy-{SafeFileName(def.DeployName)}.sh");
+        var scriptPath = Path.Combine(Path.GetTempPath(), $"launchdeck-deploy-{SafeFileName(def.DeployName)}.sh");
 
         try
         {

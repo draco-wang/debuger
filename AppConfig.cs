@@ -2,16 +2,16 @@ using System.IO;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 
-namespace Helper;
+namespace LaunchDeck;
 
 /// <summary>
-/// 配置文件的统一读写入口：<b>用户配置目录</b>下的 <c>.config/helper</c> 文件夹
-/// （<c>~/.config/helper</c>，或环境变量 <c>XDG_CONFIG_HOME</c> 指定位置下的 <c>helper</c>）。
+/// 配置文件的统一读写入口：<b>用户配置目录</b>下的 <c>.config/launchdeck</c> 文件夹
+/// （<c>~/.config/launchdeck</c>，或环境变量 <c>XDG_CONFIG_HOME</c> 指定位置下的 <c>launchdeck</c>）。
 ///
 /// <code>
-/// ~/.config/helper/appsettings.json   全局设置 + 当前工作区（Helper:ActiveWorkspace）
-/// ~/.config/helper/主站.json           一个工作区一个文件（名称 / 根目录 / 服务清单）
-/// ~/.config/helper/后台.json
+/// ~/.config/launchdeck/appsettings.json   全局设置 + 当前工作区（LaunchDeck:ActiveWorkspace）
+/// ~/.config/launchdeck/主站.json           一个工作区一个文件（名称 / 根目录 / 服务清单）
+/// ~/.config/launchdeck/后台.json
 /// </code>
 ///
 /// 工作区文件的名字取自工作区名称（见 <see cref="WorkspaceFileName"/>），
@@ -21,13 +21,19 @@ namespace Helper;
 internal static class AppConfig
 {
     /// <summary>配置文件夹名（位于用户配置目录下）。</summary>
-    public const string ConfigFolderName = "helper";
+    public const string ConfigFolderName = "launchdeck";
 
     /// <summary>全局设置文件名（不含工作区清单）。</summary>
     public const string GlobalFileName = "appsettings.json";
 
     /// <summary>本程序在 JSON 里占用的配置节名。</summary>
-    public const string SectionName = "Helper";
+    public const string SectionName = "LaunchDeck";
+
+    /// <summary>
+    /// 旧版（更名前叫 Helper）在 JSON 里用的配置节名，读取时按顺序回退，保证老配置仍能加载。
+    /// 只用于<b>读</b>；新写入一律用 <see cref="SectionName"/>。
+    /// </summary>
+    public static readonly string[] LegacySectionNames = { "Helper" };
 
     /// <summary>用户配置根目录：优先环境变量 <c>XDG_CONFIG_HOME</c>，否则 <c>~/.config</c>。</summary>
     public static string UserConfigHome
@@ -42,10 +48,10 @@ internal static class AppConfig
         }
     }
 
-    /// <summary>用户配置目录下的 helper 文件夹：全部配置都放这里（如 <c>~/.config/helper</c>）。</summary>
+    /// <summary>用户配置目录下的 launchdeck 文件夹：全部配置都放这里（如 <c>~/.config/launchdeck</c>）。</summary>
     public static string ConfigDir => System.IO.Path.Combine(UserConfigHome, ConfigFolderName);
 
-    /// <summary>全局设置文件：<c>~/.config/helper/appsettings.json</c>。</summary>
+    /// <summary>全局设置文件：<c>~/.config/launchdeck/appsettings.json</c>。</summary>
     public static string Path => System.IO.Path.Combine(ConfigDir, GlobalFileName);
 
     /// <summary>程序目录里的模板配置（首次运行用来种下 ConfigDir/appsettings.json）。</summary>
@@ -104,9 +110,15 @@ internal static class AppConfig
         }
     }
 
-    /// <summary>旧布局的配置目录，按迁移优先级排列（先上一版的运行目录 config，再更早的用户配置目录）。</summary>
+    /// <summary>
+    /// 更名前的用户配置目录：<c>~/.config/helper</c>（或 <c>$XDG_CONFIG_HOME/helper</c>）。
+    /// 更名后新目录是 <c>~/.config/launchdeck</c>；这里只在首次运行迁移与读取时回退用一次。
+    /// </summary>
+    public static string LegacyFlatConfigDir => System.IO.Path.Combine(UserConfigHome, "helper");
+
+    /// <summary>旧布局的配置目录，按迁移优先级排列（先上一版的用户目录 helper，再运行目录 config，最后更早的用户配置目录）。</summary>
     public static IReadOnlyList<string> LegacyConfigDirs { get; } =
-        new[] { LegacyRunConfigDir, LegacyUserConfigDir };
+        new[] { LegacyFlatConfigDir, LegacyRunConfigDir, LegacyUserConfigDir };
 
     /// <summary>各旧布局的全局设置文件（appsettings.json）路径，按迁移优先级排列。</summary>
     public static IEnumerable<string> LegacyGlobalPaths
@@ -172,7 +184,7 @@ internal static class AppConfig
         return false;
     }
 
-    /// <summary>配置文件夹（<c>~/.config/helper</c>）是否可写。</summary>
+    /// <summary>配置文件夹（<c>~/.config/launchdeck</c>）是否可写。</summary>
     public static bool IsConfigDirWritable()
     {
         try
@@ -190,7 +202,7 @@ internal static class AppConfig
     }
 
     private const string MinimalGlobalJson =
-        "{\n  \"Helper\": {\n    \"Version\": 3,\n    \"ActiveWorkspace\": \"\",\n" +
+        "{\n  \"LaunchDeck\": {\n    \"Version\": 3,\n    \"ActiveWorkspace\": \"\",\n" +
         "    \"AutoScroll\": true,\n    \"AutoStartOnOpen\": false,\n    \"KillOnExit\": true\n  }\n}\n";
 
     // ---------- 读取 ----------
@@ -218,7 +230,7 @@ internal static class AppConfig
         CommentHandling = JsonCommentHandling.Skip,
     };
 
-    /// <summary>读取全局设置文件（<c>~/.config/helper/appsettings.json</c>）根对象；文件缺失/解析失败返回 null。</summary>
+    /// <summary>读取全局设置文件（<c>~/.config/launchdeck/appsettings.json</c>）根对象；文件缺失/解析失败返回 null。</summary>
     public static JsonObject? TryReadRoot() => TryReadFile(Path);
 
     /// <summary>读取指定 JSON 文件的根对象；缺失/解析失败返回 null。</summary>
@@ -239,10 +251,26 @@ internal static class AppConfig
     /// <summary>读取根对象，缺失时返回空对象（供“保存”路径使用）。</summary>
     public static JsonObject ReadRootOrEmpty() => TryReadRoot() ?? new JsonObject();
 
-    /// <summary>取出（必要时创建）Helper 配置节。</summary>
-    public static JsonObject GetSection(JsonObject root, bool create = true)
+    /// <summary>
+    /// 在根对象里找本程序的配置节：先用当前节名 <see cref="SectionName"/>，找不到再依次回退旧节名
+    /// （<see cref="LegacySectionNames"/>，即更名前叫 Helper 时的 <c>Helper</c> 节）。都没有返回 null。
+    /// </summary>
+    public static JsonObject? FindSection(JsonObject root)
     {
         if (root[SectionName] is JsonObject section)
+            return section;
+        foreach (var name in LegacySectionNames)
+        {
+            if (root[name] is JsonObject legacy)
+                return legacy;
+        }
+        return null;
+    }
+
+    /// <summary>取出（必要时创建）配置节；读取时兼容旧节名，创建时一律用 <see cref="SectionName"/>。</summary>
+    public static JsonObject GetSection(JsonObject root, bool create = true)
+    {
+        if (FindSection(root) is JsonObject section)
             return section;
         if (!create)
             return new JsonObject();

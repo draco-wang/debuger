@@ -4,7 +4,7 @@ using System.Text;
 using System.Text.RegularExpressions;
 using System.Threading;
 
-namespace Helper;
+namespace LaunchDeck;
 
 public enum SessionState
 {

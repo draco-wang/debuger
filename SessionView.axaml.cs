@@ -4,7 +4,7 @@ using Avalonia.Controls;
 using Avalonia.Interactivity;
 using Avalonia.Threading;
 
-namespace Helper;
+namespace LaunchDeck;
 
 /// <summary>单个进程的详情视图：订阅 ServiceSession 事件并持续追加日志。</summary>
 public sealed partial class SessionView : UserControl

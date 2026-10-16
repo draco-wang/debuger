@@ -1,7 +1,11 @@
-# 调试 / 部署助手（Helper）
+# LaunchDeck —— 调试 / 部署工作台
 
-跨平台桌面工具（macOS / Windows / Linux，Avalonia + .NET 10）：把**任意技术栈**的项目登记成若干「服务」，
-在一个窗口里做多进程调试与部署。工具本身不绑定任何具体项目——工作区（项目）、服务清单、框架类型、部署目标全部来自配置。
+**专门用来「调试 + 部署」的跨平台桌面软件**（macOS / Windows / Linux，Avalonia + .NET 10）：
+把**任意技术栈**的项目登记成若干「服务」，在一个窗口里做多进程调试与部署。
+工具本身不绑定任何具体项目——工作区（项目）、服务清单、框架类型、部署目标全部来自配置。
+
+> 说明：本软件原名为「调试 / 部署助手（Helper）」，现更名 **LaunchDeck**；
+> 旧配置目录 `~/.config/helper` 会在首次启动时自动迁移（原文件保留，见下文）。
 
 ## 主要能力
 
@@ -22,26 +26,29 @@
 dotnet run
 
 # 打包 macOS 独立应用（自包含，目标机无需装 .NET）→ 默认输出到桌面
-./build-app.sh                # Apple 芯片
-./build-app.sh osx-x64        # Intel
+./build.sh                # Apple 芯片
+./build.sh osx-x64        # Intel
+
+# 其它平台的安装包由 GitHub Actions 自动构建（见「打包与发布」）
 ```
 
-首次运行会在**用户配置目录**下的 `helper` 文件夹里建立配置：
+首次运行会在**用户配置目录**下的 `launchdeck` 文件夹里建立配置：
 
 ```
-~/.config/helper/       # 或 $XDG_CONFIG_HOME/helper
-  appsettings.json    全局设置 + 当前选中的工作区（不放服务清单）
-  主站.json            一个工作区一个文件：名称 / 根目录 / 它自己的服务清单
+~/.config/launchdeck/       # 或 $XDG_CONFIG_HOME/launchdeck
+  appsettings.json          全局设置 + 当前选中的工作区（不放服务清单）
+  主站.json                   一个工作区一个文件：名称 / 根目录 / 它自己的服务清单
   后台.json
 ```
 
 配置写在用户目录里，与程序安装位置无关，`.app` 装到 `/Applications` 也能正常读写。
 配置目录为空时，界面会引导用顶部**导入配置**或**管理工作区**起手。
 
-旧布局会在首次启动时自动迁移（原文件保留不动）：上一版放在**运行目录** `config/` 下的配置，
+旧布局会在首次启动时自动迁移（原文件保留不动）：更名前放在用户配置目录 `~/.config/helper` 下的配置，
+上一版放在**运行目录** `config/` 下的配置，
 以及更早放在用户配置目录（macOS `~/Library/Application Support/Helper/appsettings.json`、
 Windows `%APPDATA%\Helper`、Linux `$XDG_CONFIG_HOME/Helper`）里的配置。
-迁移完成后只读写 `~/.config/helper`。
+迁移完成后只读写 `~/.config/launchdeck`。
 
 ## 界面速览
 
@@ -56,11 +63,11 @@ Windows `%APPDATA%\Helper`、Linux `$XDG_CONFIG_HOME/Helper`）里的配置。
 
 - **根目录**：该工作区所有服务的相对工作目录都相对它解析（也可以直接写绝对路径）。
 - **服务清单**：每个工作区各自一套，互不影响；「服务设置」只改当前工作区。
-- **文件**：`~/.config/helper/<工作区名>.json`，一个工作区一个文件；改名会同步改名文件，删除工作区会删掉对应文件。
+- **文件**：`~/.config/launchdeck/<工作区名>.json`，一个工作区一个文件；改名会同步改名文件，删除工作区会删掉对应文件。
 
 切换工作区（顶部下拉）**立即生效**且**不打断其它工作区**：只把根目录与服务清单换成目标工作区的、并整份换掉左侧列表与右侧详情；
 **其它工作区在跑的进程保持运行**（下拉里标「● 运行中 N」，切回来日志与进程原样恢复）。选择会记住（写回
-`~/.config/helper/appsettings.json` 的 `Helper:ActiveWorkspace`）。
+`~/.config/launchdeck/appsettings.json` 的 `LaunchDeck:ActiveWorkspace`）。
 
 同时运行多个工作区时，请让各自的端口不要冲突：启动前会按端口清理残留进程（孤儿/外部实例），端口相同时会互相影响。
 
@@ -100,13 +107,13 @@ Windows `%APPDATA%\Helper`、Linux `$XDG_CONFIG_HOME/Helper`）里的配置。
 
 ## 配置文件结构
 
-日常是「一个工作区一个文件」，都在 `~/.config/helper` 下。
+日常是「一个工作区一个文件」，都在 `~/.config/launchdeck` 下。
 
-**全局设置：`~/.config/helper/appsettings.json`**（不放服务清单）
+**全局设置：`~/.config/launchdeck/appsettings.json`**（不放服务清单）
 
 ```jsonc
 {
-  "Helper": {
+  "LaunchDeck": {
     "Version": 3,
     "ActiveWorkspace": "主站",    // 当前选中的工作区（界面下拉的初值）
     "AutoScroll": true,
@@ -116,7 +123,7 @@ Windows `%APPDATA%\Helper`、Linux `$XDG_CONFIG_HOME/Helper`）里的配置。
 }
 ```
 
-**一个工作区：`~/.config/helper/主站.json`**（文件名 = 工作区名）
+**一个工作区：`~/.config/launchdeck/主站.json`**（文件名 = 工作区名）
 
 ```jsonc
 {
@@ -160,16 +167,17 @@ Windows `%APPDATA%\Helper`、Linux `$XDG_CONFIG_HOME/Helper`）里的配置。
 把某个工作区文件拷给别人 / 换机，用「导入配置」选它即可（按名称新增或替换那一个工作区）。
 
 旧版本的配置是单个 `Helper:WorkspaceRoot` + `Helper:Services`（存在用户配置目录）：
-新版本首次启动会读一次，迁移成 `~/.config/helper/<根目录名>.json` 一个工作区，服务清单与部署配置原样保留；
+新版本首次启动会读一次，迁移成 `~/.config/launchdeck/<根目录名>.json` 一个工作区，服务清单与部署配置原样保留；
 旧文件不动（可自行删除）。
 
 ## 配置导入 / 导出
 
-- **导出配置**：把全部工作区与设置项打包成<b>单文件</b>（`{ "Helper": { …, "Workspaces": [ … ] } }`），便于备份 / 换机 / 分享。
+- **导出配置**：把全部工作区与设置项打包成<b>单文件</b>（`{ "LaunchDeck": { …, "Workspaces": [ … ] } }`），便于备份 / 换机 / 分享。
 - **导入配置**：
   - 文件里带 `Workspaces`（整份导出）→ **整份替换**当前全部工作区与设置项；
-  - 文件是<b>单个工作区</b>（本工具的 `~/.config/helper/<名>.json`，或旧版 `WorkspaceRoot` + `Services`）→ 按名称**新增或替换那一个**，其它工作区不动。
-- 导入后**立即生效**（有进程在跑会先确认能否结束），`Helper` 节以外的内容不动。
+  - 文件是<b>单个工作区</b>（本工具的 `~/.config/launchdeck/<名>.json`，或旧版 `WorkspaceRoot` + `Services`）→ 按名称**新增或替换那一个**，其它工作区不动。
+- 导入后**立即生效**（有进程在跑会先确认能否结束），`LaunchDeck` 节以外的内容不动。
+- 兼容更名前 `Helper` 节写出的旧导出文件。
 
 ## 部署
 
@@ -187,6 +195,29 @@ Windows `%APPDATA%\Helper`、Linux `$XDG_CONFIG_HOME/Helper`）里的配置。
 - 环境变量：`DEPLOY_HOST`（覆盖配置里的主机）、`DEPLOY_BASE_IMAGE` 语义由配置的 `BaseImage` 取代。
 - 项目里存在 `Dockerfile` 就用自带的；否则按框架生成一份（基础镜像通过 `--build-arg RUNTIME_IMAGE=…` 传入，拉取失败会自动回退镜像源）。
 
+## 打包与发布
+
+**本机打包 macOS 应用**（见上文 `./build.sh`）：发布为 self-contained，`.app` 内置 .NET 运行时，目标机无需安装 .NET。
+组装逻辑在 `packaging/macos/make-app.sh`（`build.sh` 与 CI 共用），图标取 `assets/AppIcon.icns`，最后做 ad-hoc 签名。
+
+**GitHub Actions 自动发布三平台安装包**（`.github/workflows/release.yml`）：推送 `v*` 标签即自动构建并创建 Release。
+
+```bash
+git tag v3.1.0
+git push origin v3.1.0
+```
+
+产出（附在对应 Release 下）：
+
+| 平台 | 产物 | 形态 |
+| --- | --- | --- |
+| Windows x64 | `LaunchDeck-win-x64.zip` | 解压后双击 `LaunchDeck.exe` |
+| macOS（Apple 芯片 / Intel） | `LaunchDeck-osx-arm64.zip` / `LaunchDeck-osx-x64.zip` | 解压得到 `LaunchDeck.app`，拖进「应用程序」 |
+| Linux x64 | `LaunchDeck-linux-x64.tar.gz` | 解压后运行 `./LaunchDeck` |
+
+也可以在 Actions 页面手动触发（`workflow_dispatch`），只构建产物、不创建 Release。
+全部产物均为 self-contained（含 .NET 运行时），目标机无需另装 .NET。
+
 ## 目录结构
 
 ```
@@ -199,9 +230,12 @@ DeployRunner.cs             按框架/部署方式生成并执行部署脚本
 ServiceSettingsWindow.*     服务设置（改当前工作区的服务：框架下拉 + 部署配置）
 WorkspaceSettingsWindow.*   工作区管理（新增 / 重命名 / 改根目录 / 删除）
 MainWindow.*                主窗口（工作区下拉与即时切换、导入导出、服务列表与详情）
-ConfigIO.cs / AppConfig.cs  配置读写、导入导出、用户配置目录（~/.config/helper）的路径与首次准备
+ConfigIO.cs / AppConfig.cs  配置读写、导入导出、用户配置目录（~/.config/launchdeck）的路径与首次准备
 ObservableSession.cs        进程状态 → 界面绑定
 SessionView.* / SystemLogView.*  日志面板
-build-app.sh                macOS 打包脚本
+LaunchDeck.csproj           主工程（AssemblyName = LaunchDeck，输出 exe / .app / 可执行文件）
+build.sh                    本机打包 macOS 应用
+packaging/macos/            macOS .app 组装脚本与 Info.plist 模板
+.github/workflows/release.yml  三平台（Windows / macOS / Linux）自动发布流程
 assets/AppIcon.svg          应用图标源文件（终端 >_ + 起飞火箭）
 ```
