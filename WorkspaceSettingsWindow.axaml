@@ -20,7 +20,7 @@
 
     <DockPanel Margin="16">
         <TextBlock DockPanel.Dock="Top"
-                   Text="一个工作区 = 一个项目 = 用户配置目录（~/.config/launchdeck）里的一个配置文件（一个工作区一个 json，文件名取自名称）：一块根目录 + 它自己的一套服务清单。可以有两个或更多，保存后在主窗口顶部下拉里切换，切换即刻生效。"
+                   Text="一个工作区 = 一个项目 = 用户配置目录（~/.config/LaunchDeck）里的一个配置文件（一个工作区一个 json，文件名取自名称）：一块根目录 + 它自己的一套服务清单。可以有两个或更多，保存后在主窗口顶部下拉里切换，切换即刻生效。"
                    FontSize="12.5" Foreground="#C7CCD4" TextWrapping="Wrap" Margin="0,0,0,10"/>
 
         <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal"

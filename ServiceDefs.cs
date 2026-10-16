@@ -61,7 +61,7 @@ public sealed class DeployConfig
 /// <summary>
 /// 一个调试进程的定义——启动命令、参数、工作目录、部署方式都在这里结构化配置。
 /// ---------- 唯一来源：工作区配置文件 ----------
-/// 清单读自用户配置目录（<c>~/.config/launchdeck/&lt;工作区名&gt;.json</c>）里当前工作区的 <c>Services</c> 数组，
+/// 清单读自用户配置目录（<c>~/.config/LaunchDeck/&lt;工作区名&gt;.json</c>）里当前工作区的 <c>Services</c> 数组，
 /// 也可用主窗口的「导入配置 / 导出配置」整份读写。
 /// 代码不内置默认清单——文件缺失/为空即无服务（界面会引导导入或新建）。
 /// 选定 <see cref="Framework"/> 后，命令/参数/端口/部署方式的默认值来自 <see cref="Frameworks"/> 档案；
@@ -191,7 +191,7 @@ public sealed class ServiceDef
     // ---------- 当前清单（由 <see cref="Workspaces"/> 按当前工作区注入） ----------
 
     /// <summary>
-    /// 当前工作区的服务清单：<c>~/.config/launchdeck/&lt;工作区名&gt;.json</c> 的 <c>Services</c> 数组
+    /// 当前工作区的服务清单：<c>~/.config/LaunchDeck/&lt;工作区名&gt;.json</c> 的 <c>Services</c> 数组
     /// （文件读写见 <see cref="Workspaces"/>）。
     /// 由 <see cref="Workspaces"/> 在启动、切换工作区、保存服务设置时通过 <see cref="SetAll"/> 注入。
     /// </summary>

@@ -5,13 +5,13 @@ using System.Text.Json.Nodes;
 namespace LaunchDeck;
 
 /// <summary>
-/// 配置文件的统一读写入口：<b>用户配置目录</b>下的 <c>.config/launchdeck</c> 文件夹
-/// （<c>~/.config/launchdeck</c>，或环境变量 <c>XDG_CONFIG_HOME</c> 指定位置下的 <c>launchdeck</c>）。
+/// 配置文件的统一读写入口：<b>用户配置目录</b>下的 <c>.config/LaunchDeck</c> 文件夹
+/// （<c>~/.config/LaunchDeck</c>，或环境变量 <c>XDG_CONFIG_HOME</c> 指定位置下的 <c>LaunchDeck</c>）。
 ///
 /// <code>
-/// ~/.config/launchdeck/appsettings.json   全局设置 + 当前工作区（LaunchDeck:ActiveWorkspace）
-/// ~/.config/launchdeck/主站.json           一个工作区一个文件（名称 / 根目录 / 服务清单）
-/// ~/.config/launchdeck/后台.json
+/// ~/.config/LaunchDeck/appsettings.json   全局设置 + 当前工作区（LaunchDeck:ActiveWorkspace）
+/// ~/.config/LaunchDeck/主站.json           一个工作区一个文件（名称 / 根目录 / 服务清单）
+/// ~/.config/LaunchDeck/后台.json
 /// </code>
 ///
 /// 工作区文件的名字取自工作区名称（见 <see cref="WorkspaceFileName"/>），
@@ -21,7 +21,7 @@ namespace LaunchDeck;
 internal static class AppConfig
 {
     /// <summary>配置文件夹名（位于用户配置目录下）。</summary>
-    public const string ConfigFolderName = "launchdeck";
+    public const string ConfigFolderName = "LaunchDeck";
 
     /// <summary>全局设置文件名（不含工作区清单）。</summary>
     public const string GlobalFileName = "appsettings.json";
@@ -48,10 +48,10 @@ internal static class AppConfig
         }
     }
 
-    /// <summary>用户配置目录下的 launchdeck 文件夹：全部配置都放这里（如 <c>~/.config/launchdeck</c>）。</summary>
+    /// <summary>用户配置目录下的 LaunchDeck 文件夹：全部配置都放这里（如 <c>~/.config/LaunchDeck</c>）。</summary>
     public static string ConfigDir => System.IO.Path.Combine(UserConfigHome, ConfigFolderName);
 
-    /// <summary>全局设置文件：<c>~/.config/launchdeck/appsettings.json</c>。</summary>
+    /// <summary>全局设置文件：<c>~/.config/LaunchDeck/appsettings.json</c>。</summary>
     public static string Path => System.IO.Path.Combine(ConfigDir, GlobalFileName);
 
     /// <summary>程序目录里的模板配置（首次运行用来种下 ConfigDir/appsettings.json）。</summary>
@@ -111,14 +111,20 @@ internal static class AppConfig
     }
 
     /// <summary>
-    /// 更名前的用户配置目录：<c>~/.config/helper</c>（或 <c>$XDG_CONFIG_HOME/helper</c>）。
-    /// 更名后新目录是 <c>~/.config/launchdeck</c>；这里只在首次运行迁移与读取时回退用一次。
+    /// 更名前（叫 Helper）的用户配置目录：<c>~/.config/helper</c>（或 <c>$XDG_CONFIG_HOME/helper</c>）。
+    /// 更名后新目录是 <c>~/.config/LaunchDeck</c>；这里只在首次运行迁移与读取时回退用一次。
     /// </summary>
     public static string LegacyFlatConfigDir => System.IO.Path.Combine(UserConfigHome, "helper");
 
-    /// <summary>旧布局的配置目录，按迁移优先级排列（先上一版的用户目录 helper，再运行目录 config，最后更早的用户配置目录）。</summary>
+    /// <summary>
+    /// 改名前的用户配置目录（小写）：<c>~/.config/launchdeck</c>。当前主目录是 <c>~/.config/LaunchDeck</c>，
+    /// 这里只在首次运行迁移与读取时回退用一次（macOS 大小写不敏感，两者实为同一目录）。
+    /// </summary>
+    public static string LegacyLowercaseConfigDir => System.IO.Path.Combine(UserConfigHome, "launchdeck");
+
+    /// <summary>旧布局的配置目录，按迁移优先级排列（先改名前的 launchdeck，再更名前的 helper、运行目录 config，最后更早的用户配置目录）。</summary>
     public static IReadOnlyList<string> LegacyConfigDirs { get; } =
-        new[] { LegacyFlatConfigDir, LegacyRunConfigDir, LegacyUserConfigDir };
+        new[] { LegacyLowercaseConfigDir, LegacyFlatConfigDir, LegacyRunConfigDir, LegacyUserConfigDir };
 
     /// <summary>各旧布局的全局设置文件（appsettings.json）路径，按迁移优先级排列。</summary>
     public static IEnumerable<string> LegacyGlobalPaths
@@ -184,7 +190,7 @@ internal static class AppConfig
         return false;
     }
 
-    /// <summary>配置文件夹（<c>~/.config/launchdeck</c>）是否可写。</summary>
+    /// <summary>配置文件夹（<c>~/.config/LaunchDeck</c>）是否可写。</summary>
     public static bool IsConfigDirWritable()
     {
         try
@@ -230,7 +236,7 @@ internal static class AppConfig
         CommentHandling = JsonCommentHandling.Skip,
     };
 
-    /// <summary>读取全局设置文件（<c>~/.config/launchdeck/appsettings.json</c>）根对象；文件缺失/解析失败返回 null。</summary>
+    /// <summary>读取全局设置文件（<c>~/.config/LaunchDeck/appsettings.json</c>）根对象；文件缺失/解析失败返回 null。</summary>
     public static JsonObject? TryReadRoot() => TryReadFile(Path);
 
     /// <summary>读取指定 JSON 文件的根对象；缺失/解析失败返回 null。</summary>

@@ -7,7 +7,7 @@
 #
 # 说明：发布为 self-contained，目标机器无需安装 .NET；
 #       配置不写进 .app 包（写包内会导致签名失效），程序首次运行会把包里的
-#       appsettings.json 模板复制到 ~/.config/launchdeck/。
+#       appsettings.json 模板复制到 ~/.config/LaunchDeck/。
 #       .app 的组装逻辑在 packaging/macos/make-app.sh，GitHub Actions 发布流程复用同一脚本。
 set -euo pipefail
 cd "$(dirname "$0")"

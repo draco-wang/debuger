@@ -21,7 +21,7 @@ public partial class App : Application
             AppState.IsSmokeTest = Environment.GetCommandLineArgs()
                 .Contains("--smoke", StringComparer.OrdinalIgnoreCase);
 
-            // 首次运行：准备用户配置目录下的 launchdeck 文件夹
+            // 首次运行：准备用户配置目录下的 LaunchDeck 文件夹
             // （有旧布局配置就由 Workspaces.Load 迁移过来，否则用程序目录里的模板种一份）
             AppConfig.EnsureConfigDir();
 

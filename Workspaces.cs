@@ -10,8 +10,8 @@ namespace LaunchDeck;
 /// 一个工作区（= 一个项目）：一块根目录 + 它自己的一套服务清单。
 /// 服务项里的相对目录相对 <see cref="Root"/> 解析；切换工作区即整份切换左侧的服务列表。
 /// ---------- 一个工作区一个文件 ----------
-/// 每个工作区存在<b>用户配置目录</b>下的 <c>~/.config/launchdeck/&lt;工作区名&gt;.json</c>
-/// （如 <c>~/.config/launchdeck/主站.json</c>、<c>~/.config/launchdeck/后台.json</c>）：
+/// 每个工作区存在<b>用户配置目录</b>下的 <c>~/.config/LaunchDeck/&lt;工作区名&gt;.json</c>
+/// （如 <c>~/.config/LaunchDeck/主站.json</c>、<c>~/.config/LaunchDeck/后台.json</c>）：
 /// <code>
 /// {
 ///   "Version": 3,
@@ -50,7 +50,7 @@ public sealed class WorkspaceDef
     [JsonIgnore]
     public string FileName => AppConfig.WorkspaceFileName(Name) + ".json";
 
-    /// <summary>配置文件路径的简短显示，如 <c>launchdeck/主站.json</c>。</summary>
+    /// <summary>配置文件路径的简短显示，如 <c>LaunchDeck/主站.json</c>。</summary>
     [JsonIgnore]
     public string FileDisplay => $"{AppConfig.ConfigFolderName}/{FileName}";
 
@@ -88,7 +88,7 @@ public sealed class WorkspaceDef
 }
 
 /// <summary>
-/// 工作区集合的读写入口：扫描用户配置目录下 <c>~/.config/launchdeck/*.json</c>（跳过 appsettings.json）得到全部工作区，
+/// 工作区集合的读写入口：扫描用户配置目录下 <c>~/.config/LaunchDeck/*.json</c>（跳过 appsettings.json）得到全部工作区，
 /// 每个工作区一个文件；<see cref="Save"/> 时按当前名称写回各自文件，改名会同步改名文件，
 /// 删除工作区会删掉对应文件。
 /// 程序启动时 <see cref="Load"/> 读一次；旧布局的配置（上一版的运行目录 <c>config</c> 文件夹，
@@ -108,7 +108,7 @@ public static class Workspaces
     /// <summary>当前工作区显示名（界面标题用）。</summary>
     public static string ActiveName => Active?.DisplayName ?? "";
 
-    /// <summary>当前工作区配置文件的简短显示，如 <c>launchdeck/主站.json</c>。</summary>
+    /// <summary>当前工作区配置文件的简短显示，如 <c>LaunchDeck/主站.json</c>。</summary>
     public static string ActiveFileDisplay => Active is null ? "" : $"{AppConfig.ConfigFolderName}/{AppConfig.WorkspaceFileName(Active.Name)}.json";
 
     /// <summary>加载过程中的问题（文件解析失败等），供界面写进「系统 / 工具日志」。</summary>
@@ -352,7 +352,7 @@ public static class Workspaces
     // ---------- 落盘 ----------
 
     /// <summary>
-    /// 把每个工作区写到 <c>~/.config/launchdeck/&lt;工作区名&gt;.json</c>（改名即改名文件、删除即删文件），
+    /// 把每个工作区写到 <c>~/.config/LaunchDeck/&lt;工作区名&gt;.json</c>（改名即改名文件、删除即删文件），
     /// 并把「当前工作区」写回同目录的 <c>appsettings.json</c>。
     /// 兜底出来的空工作区（<see cref="WorkspaceDef.Synthetic"/>）不落盘，
     /// 免得启动时目录为空的那个实例关闭时把用户新写的配置盖掉。

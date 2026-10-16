@@ -4,8 +4,8 @@ using System.Text.Json.Nodes;
 namespace LaunchDeck;
 
 /// <summary>
-/// 程序级设置，存在用户配置目录下 <c>~/.config/launchdeck/appsettings.json</c> 的 <c>LaunchDeck</c> 节
-/// （工作区清单不在这里，而是每个工作区一个 <c>~/.config/launchdeck/&lt;工作区名&gt;.json</c>，见 <see cref="Workspaces"/>）。
+/// 程序级设置，存在用户配置目录下 <c>~/.config/LaunchDeck/appsettings.json</c> 的 <c>LaunchDeck</c> 节
+/// （工作区清单不在这里，而是每个工作区一个 <c>~/.config/LaunchDeck/&lt;工作区名&gt;.json</c>，见 <see cref="Workspaces"/>）。
 /// 保存时只更新本类对应的键，同一节里的 ActiveWorkspace 等其它键原样保留。
 /// </summary>
 public sealed class AppSettings
@@ -14,7 +14,7 @@ public sealed class AppSettings
     public bool AutoStartOnOpen { get; set; } = false;
     public bool KillOnExit { get; set; } = true;
 
-    /// <summary>全局设置文件路径（<c>~/.config/launchdeck/appsettings.json</c>）。</summary>
+    /// <summary>全局设置文件路径（<c>~/.config/LaunchDeck/appsettings.json</c>）。</summary>
     public static string FilePath => AppConfig.Path;
 
     public static AppSettings Load()

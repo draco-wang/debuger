@@ -27,7 +27,7 @@
 
   <ItemGroup>
     <!-- appsettings.json 是「首次运行模板」：随构建/发布复制到程序目录，
-         程序首次运行会把它复制到用户配置目录（~/.config/launchdeck，之后只读写该目录）。 -->
+         程序首次运行会把它复制到用户配置目录（~/.config/LaunchDeck，之后只读写该目录）。 -->
     <None Update="appsettings.json" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
 
     <!-- 窗口 / 任务栏图标 -->

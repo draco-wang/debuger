@@ -32,10 +32,10 @@ dotnet run
 # 其它平台可用 dotnet publish -r <RID> 自行发布（见「打包与发布」）
 ```
 
-首次运行会在**用户配置目录**下的 `launchdeck` 文件夹里建立配置：
+首次运行会在**用户配置目录**下的 `LaunchDeck` 文件夹里建立配置：
 
 ```
-~/.config/launchdeck/       # 或 $XDG_CONFIG_HOME/launchdeck
+~/.config/LaunchDeck/       # 或 $XDG_CONFIG_HOME/LaunchDeck
   appsettings.json          全局设置 + 当前选中的工作区（不放服务清单）
   主站.json                   一个工作区一个文件：名称 / 根目录 / 它自己的服务清单
   后台.json
@@ -44,11 +44,12 @@ dotnet run
 配置写在用户目录里，与程序安装位置无关，`.app` 装到 `/Applications` 也能正常读写。
 配置目录为空时，界面会引导用顶部**导入配置**或**管理工作区**起手。
 
-旧布局会在首次启动时自动迁移（原文件保留不动）：更名前放在用户配置目录 `~/.config/helper` 下的配置，
+旧布局会在首次启动时自动迁移（原文件保留不动）：改名前的用户配置目录 `~/.config/LaunchDeck`（小写）里的配置，
+更名前放在用户配置目录 `~/.config/helper` 下的配置，
 上一版放在**运行目录** `config/` 下的配置，
 以及更早放在用户配置目录（macOS `~/Library/Application Support/Helper/appsettings.json`、
 Windows `%APPDATA%\Helper`、Linux `$XDG_CONFIG_HOME/Helper`）里的配置。
-迁移完成后只读写 `~/.config/launchdeck`。
+迁移完成后只读写 `~/.config/LaunchDeck`。
 
 ## 界面速览
 
@@ -63,11 +64,11 @@ Windows `%APPDATA%\Helper`、Linux `$XDG_CONFIG_HOME/Helper`）里的配置。
 
 - **根目录**：该工作区所有服务的相对工作目录都相对它解析（也可以直接写绝对路径）。
 - **服务清单**：每个工作区各自一套，互不影响；「服务设置」只改当前工作区。
-- **文件**：`~/.config/launchdeck/<工作区名>.json`，一个工作区一个文件；改名会同步改名文件，删除工作区会删掉对应文件。
+- **文件**：`~/.config/LaunchDeck/<工作区名>.json`，一个工作区一个文件；改名会同步改名文件，删除工作区会删掉对应文件。
 
 切换工作区（顶部下拉）**立即生效**且**不打断其它工作区**：只把根目录与服务清单换成目标工作区的、并整份换掉左侧列表与右侧详情；
 **其它工作区在跑的进程保持运行**（下拉里标「● 运行中 N」，切回来日志与进程原样恢复）。选择会记住（写回
-`~/.config/launchdeck/appsettings.json` 的 `LaunchDeck:ActiveWorkspace`）。
+`~/.config/LaunchDeck/appsettings.json` 的 `LaunchDeck:ActiveWorkspace`）。
 
 同时运行多个工作区时，请让各自的端口不要冲突：启动前会按端口清理残留进程（孤儿/外部实例），端口相同时会互相影响。
 
@@ -107,9 +108,9 @@ Windows `%APPDATA%\Helper`、Linux `$XDG_CONFIG_HOME/Helper`）里的配置。
 
 ## 配置文件结构
 
-日常是「一个工作区一个文件」，都在 `~/.config/launchdeck` 下。
+日常是「一个工作区一个文件」，都在 `~/.config/LaunchDeck` 下。
 
-**全局设置：`~/.config/launchdeck/appsettings.json`**（不放服务清单）
+**全局设置：`~/.config/LaunchDeck/appsettings.json`**（不放服务清单）
 
 ```jsonc
 {
@@ -123,7 +124,7 @@ Windows `%APPDATA%\Helper`、Linux `$XDG_CONFIG_HOME/Helper`）里的配置。
 }
 ```
 
-**一个工作区：`~/.config/launchdeck/主站.json`**（文件名 = 工作区名）
+**一个工作区：`~/.config/LaunchDeck/主站.json`**（文件名 = 工作区名）
 
 ```jsonc
 {
@@ -167,7 +168,7 @@ Windows `%APPDATA%\Helper`、Linux `$XDG_CONFIG_HOME/Helper`）里的配置。
 把某个工作区文件拷给别人 / 换机，用「导入配置」选它即可（按名称新增或替换那一个工作区）。
 
 旧版本的配置是单个 `Helper:WorkspaceRoot` + `Helper:Services`（存在用户配置目录）：
-新版本首次启动会读一次，迁移成 `~/.config/launchdeck/<根目录名>.json` 一个工作区，服务清单与部署配置原样保留；
+新版本首次启动会读一次，迁移成 `~/.config/LaunchDeck/<根目录名>.json` 一个工作区，服务清单与部署配置原样保留；
 旧文件不动（可自行删除）。
 
 ## 配置导入 / 导出
@@ -175,7 +176,7 @@ Windows `%APPDATA%\Helper`、Linux `$XDG_CONFIG_HOME/Helper`）里的配置。
 - **导出配置**：把全部工作区与设置项打包成<b>单文件</b>（`{ "LaunchDeck": { …, "Workspaces": [ … ] } }`），便于备份 / 换机 / 分享。
 - **导入配置**：
   - 文件里带 `Workspaces`（整份导出）→ **整份替换**当前全部工作区与设置项；
-  - 文件是<b>单个工作区</b>（本工具的 `~/.config/launchdeck/<名>.json`，或旧版 `WorkspaceRoot` + `Services`）→ 按名称**新增或替换那一个**，其它工作区不动。
+  - 文件是<b>单个工作区</b>（本工具的 `~/.config/LaunchDeck/<名>.json`，或旧版 `WorkspaceRoot` + `Services`）→ 按名称**新增或替换那一个**，其它工作区不动。
 - 导入后**立即生效**（有进程在跑会先确认能否结束），`LaunchDeck` 节以外的内容不动。
 - 兼容更名前 `Helper` 节写出的旧导出文件。
 
@@ -225,7 +226,7 @@ DeployRunner.cs             按框架/部署方式生成并执行部署脚本
 ServiceSettingsWindow.*     服务设置（改当前工作区的服务：框架下拉 + 部署配置）
 WorkspaceSettingsWindow.*   工作区管理（新增 / 重命名 / 改根目录 / 删除）
 MainWindow.*                主窗口（工作区下拉与即时切换、导入导出、服务列表与详情）
-ConfigIO.cs / AppConfig.cs  配置读写、导入导出、用户配置目录（~/.config/launchdeck）的路径与首次准备
+ConfigIO.cs / AppConfig.cs  配置读写、导入导出、用户配置目录（~/.config/LaunchDeck）的路径与首次准备
 ObservableSession.cs        进程状态 → 界面绑定
 SessionView.* / SystemLogView.*  日志面板
 LaunchDeck.csproj           主工程（AssemblyName = LaunchDeck，输出 exe / .app / 可执行文件）

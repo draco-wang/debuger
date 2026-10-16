@@ -601,7 +601,7 @@ public sealed partial class MainWindow : Window
             var file = await top.StorageProvider.SaveFilePickerAsync(new FilePickerSaveOptions
             {
                 Title = "导出配置",
-                SuggestedFileName = "launchdeck-config.json",
+                SuggestedFileName = "LaunchDeck-config.json",
                 DefaultExtension = "json",
                 FileTypeChoices = new[] { JsonConfigType },
             });

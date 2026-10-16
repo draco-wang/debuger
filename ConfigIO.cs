@@ -8,7 +8,7 @@ using System.Text.Json.Nodes;
 namespace LaunchDeck;
 
 /// <summary>
-/// 配置的导入 / 导出。日常配置是「一个工作区一个文件」（<c>~/.config/launchdeck/*.json</c>），
+/// 配置的导入 / 导出。日常配置是「一个工作区一个文件」（<c>~/.config/LaunchDeck/*.json</c>），
 /// 导入 / 导出则用<b>单文件</b>形式把整套环境（全部工作区 + 各自的服务清单 + 部署配置 + 设置项）
 /// 打包，便于换机、备份或分享：
 /// <code>

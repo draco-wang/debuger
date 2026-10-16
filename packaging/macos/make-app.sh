@@ -34,7 +34,7 @@ else
 fi
 
 # 配置不写进 .app 包（写包内会导致签名失效），程序首次运行会把包里的
-# appsettings.json 模板复制到 ~/.config/launchdeck/。
+# appsettings.json 模板复制到 ~/.config/LaunchDeck/。
 codesign --force --deep --sign - "$APP" >/dev/null 2>&1 \
     && echo "      已签名（ad-hoc）" \
     || echo "      签名失败（不影响本机运行）"
