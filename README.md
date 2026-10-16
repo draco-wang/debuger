@@ -29,7 +29,7 @@ dotnet run
 ./build.sh                # Apple 芯片
 ./build.sh osx-x64        # Intel
 
-# 其它平台的安装包由 GitHub Actions 自动构建（见「打包与发布」）
+# 其它平台可用 dotnet publish -r <RID> 自行发布（见「打包与发布」）
 ```
 
 首次运行会在**用户配置目录**下的 `launchdeck` 文件夹里建立配置：
@@ -198,37 +198,20 @@ Windows `%APPDATA%\Helper`、Linux `$XDG_CONFIG_HOME/Helper`）里的配置。
 ## 打包与发布
 
 **本机打包 macOS 应用**（见上文 `./build.sh`）：发布为 self-contained，`.app` 内置 .NET 运行时，目标机无需安装 .NET。
-组装逻辑在 `packaging/macos/make-app.sh`（`build.sh` 与 CI 共用），图标取 `assets/AppIcon.icns`，最后做 ad-hoc 签名。
+组装逻辑在 `packaging/macos/make-app.sh`，图标取 `assets/AppIcon.icns`，最后做 ad-hoc 签名。
 
-**GitHub Actions 自动发布三平台安装包**（`.github/workflows/release.yml`），两种触发方式：
-
-**方式一：自动累加版本号（推荐）** —— 在 Actions 页面手动触发 `Release` 工作流，选择累加方式（`patch` 默认 / `minor` / `major`）。
-CI 会取最新的 `v*` 标签作为基准自动算出新版本号，构建后自动打标签并创建 Release（还没有任何标签时以 `LaunchDeck.csproj` 的 `<Version>` 为基准）：
-
-```
-v3.1.0  --patch-->  v3.1.1
-        --minor-->  v3.2.0
-        --major-->  v4.0.0
-```
-
-**方式二：手动指定标签** —— 自己打 `v*` 标签并推送，CI 用该标签的版本号构建并创建 Release：
+**其它平台**在对应系统上发布（Windows 用 zip、Linux 用 tar.gz 分发 publish 目录）：
 
 ```bash
-git tag v3.1.0
-git push origin v3.1.0
+# Windows x64
+dotnet publish LaunchDeck.csproj -c Release -r win-x64 --self-contained true -o publish
+# Linux x64
+dotnet publish LaunchDeck.csproj -c Release -r linux-x64 --self-contained true -o publish
 ```
 
-> 版本号以 git tag 为准：CI 会用 `-p:Version=` 覆盖 `LaunchDeck.csproj` 里的 `<Version>`，并把版本号写进 macOS `Info.plist`（`CFBundleShortVersionString` / `CFBundleVersion`）。`.csproj` 中的值只作为「还没有标签时」的起始基准，平时无需手动改。
+产物均为 self-contained（含 .NET 运行时），目标机无需另装 .NET。
 
-产出（附在对应 Release 下）：
-
-| 平台 | 产物 | 形态 |
-| --- | --- | --- |
-| Windows x64 | `LaunchDeck-win-x64.zip` | 解压后双击 `LaunchDeck.exe` |
-| macOS（Apple 芯片 / Intel） | `LaunchDeck-osx-arm64.zip` / `LaunchDeck-osx-x64.zip` | 解压得到 `LaunchDeck.app`，拖进「应用程序」 |
-| Linux x64 | `LaunchDeck-linux-x64.tar.gz` | 解压后运行 `./LaunchDeck` |
-
-全部产物均为 self-contained（含 .NET 运行时），目标机无需另装 .NET。
+版本号写在 `LaunchDeck.csproj` 的 `<Version>`；macOS 打包会把它写进 `Info.plist` 的 `CFBundleShortVersionString` / `CFBundleVersion`。
 
 ## 目录结构
 
@@ -248,6 +231,5 @@ SessionView.* / SystemLogView.*  日志面板
 LaunchDeck.csproj           主工程（AssemblyName = LaunchDeck，输出 exe / .app / 可执行文件）
 build.sh                    本机打包 macOS 应用
 packaging/macos/            macOS .app 组装脚本与 Info.plist 模板
-.github/workflows/release.yml  三平台（Windows / macOS / Linux）自动发布流程
 assets/AppIcon.svg          应用图标源文件（终端 >_ + 起飞火箭）
 ```
