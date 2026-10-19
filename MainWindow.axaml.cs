@@ -153,7 +153,7 @@ public sealed partial class MainWindow : Window
     /// <summary>结束某个工作区所有在跑的进程（用于删除工作区、整份导入前的收尾）。</summary>
     private async Task StopRuntimeAsync(WorkspaceRuntime runtime)
     {
-        var running = runtime.Sessions.Where(s => s.IsRunning).ToList();
+        var running = runtime.Sessions.Where(s => s.IsRunning || s.IsInstalling).ToList();
         if (running.Count == 0)
             return;
         try
@@ -367,7 +367,7 @@ public sealed partial class MainWindow : Window
     /// </summary>
     internal async Task ReclaimAndStartAsync(ObservableSession vm)
     {
-        if (vm.Session.IsRunning)
+        if (vm.Session.IsRunning || vm.Session.IsInstalling)
             return;
         await CleanupServicePortsAsync(vm, "启动准备");
         await StartServicesSequentiallyAsync(new[] { vm });
@@ -396,7 +396,7 @@ public sealed partial class MainWindow : Window
     /// </summary>
     private async Task ResetAndStartAsync(IReadOnlyCollection<ObservableSession> targets)
     {
-        var running = ActiveSessions.Where(s => s.IsRunning).ToList();
+        var running = ActiveSessions.Where(s => s.IsRunning || s.IsInstalling).ToList();
         if (running.Count > 0)
             await Task.WhenAll(running.Select(s => s.StopAndWaitAsync()));
         await CleanupAllPortsAsync("启动准备");
@@ -699,7 +699,7 @@ public sealed partial class MainWindow : Window
         // 退出前统计<b>所有工作区</b>在跑的进程（后台工作区也在内）
         var running = _runtimes.Values
             .SelectMany(r => r.Sessions)
-            .Where(s => s.IsRunning)
+            .Where(s => s.IsRunning || s.IsInstalling)
             .ToList();
         if (running.Count == 0)
             return;

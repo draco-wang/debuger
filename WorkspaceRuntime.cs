@@ -41,11 +41,11 @@ public sealed class WorkspaceRuntime
         Sessions = Vms.Select(v => v.Session).ToArray();
     }
 
-    /// <summary>本工作区当前在跑的进程数。</summary>
+    /// <summary>本工作区当前在跑的进程数（不含正在安装依赖的服务）。</summary>
     public int RunningCount => Sessions.Count(s => s.IsRunning);
 
-    /// <summary>本工作区是否有进程在跑。</summary>
-    public bool HasRunning => Sessions.Any(s => s.IsRunning);
+    /// <summary>本工作区是否有进程在跑，或某个服务正在启动前安装依赖。</summary>
+    public bool HasRunning => Sessions.Any(s => s.IsRunning || s.IsInstalling);
 }
 
 /// <summary>

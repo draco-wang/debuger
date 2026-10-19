@@ -42,7 +42,7 @@ public sealed class ObservableSession : INotifyPropertyChanged
     public IBrush StatusBrush => DotBrush;
 
     public bool CanStart => _state == SessionState.Stopped;
-    public bool CanInterrupt => _state == SessionState.Running;
+    public bool CanInterrupt => _state is SessionState.Running or SessionState.Installing;
 
     /// <summary>侧栏行背景：选中态高亮。</summary>
     public IBrush RowBrush => _selected ? BrushRowSelected : BrushRow;
@@ -67,13 +67,14 @@ public sealed class ObservableSession : INotifyPropertyChanged
         {
             SessionState.Running => _pid is int pid ? $"运行中 · PID {pid}" : "运行中",
             SessionState.Starting => "启动中 …",
+            SessionState.Installing => "安装依赖 …",
             SessionState.Stopping => "停止中 …",
             _ => "已停止",
         };
         DotBrush = _state switch
         {
             SessionState.Running => BrushRunning,
-            SessionState.Starting or SessionState.Stopping => BrushBusy,
+            SessionState.Starting or SessionState.Installing or SessionState.Stopping => BrushBusy,
             _ => BrushStopped,
         };
 

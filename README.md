@@ -13,6 +13,8 @@
   顶部下拉切换只整份换掉左侧服务列表与右侧详情，**不结束**其它工作区在跑的进程——各工作区的调试进程可同时运行，
   下拉里用「● 运行中 N」标出哪些项目还在后台跑，切回来日志与进程原样恢复。
 - **多进程调试**：每个服务单独启动 / 停止 / 重启，日志按服务分栏、实时滚动；启动前清理端口残留、清理前端预构建缓存，串行启动并等待端口就绪。
+- **启动前自动装依赖**：勾选服务的「启动前装依赖」后，Node 工程缺 `node_modules` 时会先自动执行 `npm/pnpm/yarn/bun install`
+  （命令优先用部署配置里的「安装命令」），安装输出实时进日志，装完再启动；安装失败则中止启动，不会带着残缺依赖硬跑。
 - **框架类型可选**：在「服务设置」里选框架（.NET / Vue / React / Node / Python / Go / Java / 静态站 / 自定义…），
   启动命令、参数、端口、地址、部署方式、基础镜像、构建命令等默认值自动带出；手改过的字段不会被再次切换框架时覆盖。
 - **部署**：按框架生成部署脚本（容器类走远端 docker build/run，静态站走本地构建 + 产物上传），
@@ -81,6 +83,19 @@ Windows `%APPDATA%\Helper`、Linux `$XDG_CONFIG_HOME/Helper`）里的配置。
 
 也可以直接导入一份现成配置（见「配置导入 / 导出」）一次得到多个工作区。
 
+## 启动前自动装依赖（Node 工程）
+
+服务设置里勾选「启动前装依赖」（配置字段 `AutoInstall`，默认 `true`）后：
+
+- 触发条件：工作目录里有 `package.json`，且 `node_modules` 不存在 / 为空（刚 clone 的工程），
+  或 `package.json` / lockfile 比上次安装标记（`node_modules/.package-lock.json`、`.modules.yaml`、`.yarn-integrity`）新（刚 pull 完代码）。
+- 安装命令优先级：服务「部署 → 安装命令」里显式填写的 → 框架档案默认 → 按 lockfile 推断的包管理器
+  （`pnpm-lock.yaml` → `pnpm install`，`yarn.lock` → `yarn install`，`bun.lockb` → `bun install`，
+  其余 → `npm install`；前端框架兜底 `npm`）。
+- 安装期间服务状态显示「安装依赖 …」，安装输出实时写进该服务的日志面板；点「停止」可中断安装。
+- 安装退出码非 0 时**中止启动**并保留日志，方便排查；成功后才启动主进程。
+- 同一次程序运行里装成功过就不再重复执行；拉代码导致的依赖变化会按 lockfile / 安装标记的修改时间自动识别。
+
 ## 框架类型
 
 | Key | 显示名 | 默认命令 / 参数 | 默认端口 | 默认部署方式 |
@@ -142,6 +157,7 @@ Windows `%APPDATA%\Helper`、Linux `$XDG_CONFIG_HOME/Helper`）里的配置。
       "Arguments": "watch --no-hot-reload",
       "Url": "http://localhost:5000",       // 「打开页面」按钮的地址
       "AutoStart": true,
+      "AutoInstall": true,                  // 启动前自动装依赖（Node 工程缺 node_modules 时；默认 true）
       "Ports": [ 5000 ],                    // 启动前清理、串行启动等待就绪
       "Deploy": {
         "Kind": "dotnetContainer",          // 留空 = 按框架默认
@@ -221,7 +237,7 @@ Frameworks.cs               框架档案目录（技术栈 → 调试/部署默�
 Workspaces.cs               工作区（= 项目）：WorkspaceDef + 工作区集合读写/迁移/当前选择
 WorkspaceRuntime.cs         一个工作区的运行时（会话/视图/根目录）+ 下拉项（含「运行中」标记）
 ServiceDefs.cs              ServiceDef（服务项）与 DeployConfig（部署配置）
-ServiceSession.cs           单个进程的启动/结束/日志转发、端口清理
+ServiceSession.cs           单个进程的启动/结束/日志转发、端口清理、启动前按需装依赖
 DeployRunner.cs             按框架/部署方式生成并执行部署脚本
 ServiceSettingsWindow.*     服务设置（改当前工作区的服务：框架下拉 + 部署配置）
 WorkspaceSettingsWindow.*   工作区管理（新增 / 重命名 / 改根目录 / 删除）

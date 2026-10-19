@@ -97,6 +97,13 @@ public sealed class ServiceDef
     /// <summary>勾选后「全部启动」/「打开时自动启动」会拉起本服务。</summary>
     public bool AutoStart { get; set; } = true;
 
+    /// <summary>
+    /// 启动前自动安装依赖：工程里有 <c>package.json</c> 但 <c>node_modules</c> 不存在（或为空）时，
+    /// 先执行安装命令（<see cref="DeployConfig.InstallCommand"/> → 框架默认 → 按 lockfile/包管理器推导的
+    /// <c>npm install</c> / <c>pnpm install</c> …），成功后再启动进程；安装失败则中止启动。
+    /// </summary>
+    public bool AutoInstall { get; set; } = true;
+
     /// <summary>该服务占用的端口：启动前清理残留监听、串行启动时等就绪、容器端口默认取第一个。</summary>
     public int[] Ports { get; set; } = Array.Empty<int>();
 

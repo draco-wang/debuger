@@ -72,16 +72,19 @@
                                                      Text="{Binding WorkingDirectory, Mode=TwoWay}"/>
                                         </StackPanel>
 
-                                        <!-- 地址 / 备注 / 自动启动 -->
+                                        <!-- 地址 / 备注 / 自动启动 / 自动装依赖 -->
                                         <StackPanel Orientation="Horizontal" Margin="0,6,0,0">
                                             <TextBlock Classes="fieldLabel" Text="地址" Width="58"/>
-                                            <TextBox Width="256" FontSize="12.5" Text="{Binding Url, Mode=TwoWay}"/>
+                                            <TextBox Width="210" FontSize="12.5" Text="{Binding Url, Mode=TwoWay}"/>
                                             <TextBlock Classes="fieldLabel" Text="备注" Width="42" Margin="12,0,0,0"/>
-                                            <TextBox Width="230" FontSize="12.5" Text="{Binding Notes, Mode=TwoWay}"/>
+                                            <TextBox Width="170" FontSize="12.5" Text="{Binding Notes, Mode=TwoWay}"/>
                                             <CheckBox Content="自动启动" IsChecked="{Binding AutoStart, Mode=TwoWay}"
-                                                      FontSize="12" Margin="16,0,0,0"/>
+                                                      FontSize="12" Margin="14,0,0,0"/>
+                                            <CheckBox Content="启动前装依赖" IsChecked="{Binding AutoInstall, Mode=TwoWay}"
+                                                      ToolTip.Tip="启动时若缺少 node_modules，先执行安装命令（部署配置里的「安装命令」，否则按框架/包管理器推导 npm/pnpm/yarn/bun install）再启动"
+                                                      FontSize="12" Margin="8,0,0,0"/>
                                             <Button Content="删除" Classes="btnBase" Height="26" Width="60"
-                                                    Margin="16,0,0,0" Click="OnDeleteRow"/>
+                                                    Margin="12,0,0,0" Click="OnDeleteRow"/>
                                         </StackPanel>
 
                                         <!-- 部署 -->

@@ -10,6 +10,8 @@ public enum SessionState
 {
     Stopped,
     Starting,
+    /// <summary>启动前正在安装依赖（Node 工程缺 node_modules 时）。</summary>
+    Installing,
     Running,
     Stopping,
 }
@@ -28,6 +30,15 @@ public sealed class ServiceSession
     private readonly SemaphoreSlim _opGate = new(1, 1);
     private readonly Func<string>? _rootProvider;
     private Process? _proc;
+
+    /// <summary>启动前依赖安装进程（主进程尚未启动时用于「停止」中断安装）。</summary>
+    private Process? _installProc;
+
+    /// <summary>本次会话里是否已成功安装过依赖（避免反复启动时重复 npm install）。</summary>
+    private bool _dependenciesEnsured;
+
+    /// <summary>安装依赖期间点了「停止」：启动流程据此中止，不再接着拉起主进程。</summary>
+    private bool _launchCancelled;
     private bool _killRequested;
 
     public ServiceDef Def { get; }
@@ -40,6 +51,9 @@ public sealed class ServiceSession
     public SessionState State { get; private set; } = SessionState.Stopped;
     public int? Pid => _proc is { HasExited: false } ? _proc.Id : null;
     public bool IsRunning => _proc is { HasExited: false };
+
+    /// <summary>启动前正在安装依赖（此时还没有主进程，但会话仍处于忙碌状态）。</summary>
+    public bool IsInstalling => _installProc is { HasExited: false };
 
     /// <summary>子进程 stdout/stderr 的一行（不含换行）。</summary>
     public event Action<string>? OutputLine;
@@ -84,6 +98,11 @@ public sealed class ServiceSession
     /// </summary>
     private Task RunOpAsync(bool launch, bool restart) => Task.Run(async () =>
     {
+        // 停止请求可能发生在「启动前装依赖」期间：此时启动流程还占着 _opGate，
+        // 先直接中断安装进程，不等 gate（否则要等整轮 npm install 跑完才能停）。
+        if (!launch && await TryInterruptInstallAsync())
+            return;
+
         await _opGate.WaitAsync();
         try
         {
@@ -120,10 +139,29 @@ public sealed class ServiceSession
         }
     });
 
+    /// <summary>
+    /// 启动前正在安装依赖时，停止按钮直接中断安装进程（不必等安装跑完）。
+    /// 返回 true 表示确实中断了安装，调用方无需再走常规停止流程。
+    /// </summary>
+    private async Task<bool> TryInterruptInstallAsync()
+    {
+        var installing = _installProc;
+        if (installing is null || installing.HasExited)
+            return false;
+
+        SystemMessage?.Invoke("正在安装依赖，结束安装进程 …");
+        _launchCancelled = true;
+        await KillAsync(installing);
+        SetState(SessionState.Stopped);
+        return true;
+    }
+
     private async Task LaunchAsync()
     {
         // 启动/重启先清空该会话旧日志，再输出新的启动信息
         LogsCleared?.Invoke();
+        _killRequested = false;
+        _launchCancelled = false;
         SetState(SessionState.Starting);
         SystemMessage?.Invoke($"启动：{Def.Title}");
         SystemMessage?.Invoke($"命令：{Def.CommandLine}");
@@ -140,25 +178,19 @@ public sealed class ServiceSession
         // 每次启动都先清理：结束端口残留进程（上次异常退出的孤儿）、清前端 .vite 缓存
         await CleanupBeforeLaunchAsync(workDir);
 
+        // 勾了「启动前装依赖」且是 Node 工程（有 package.json、缺 node_modules）时，先装依赖再启动；
+        // 安装失败或被「停止」中断就停下，不带着不完整的依赖去启动（否则只会报 command not found 之类的错）。
+        if (!await EnsureDependenciesAsync(workDir) || _launchCancelled)
+        {
+            SetState(SessionState.Stopped);
+            return;
+        }
+
         var checks = PreLaunchChecks(Def, workDir);
         foreach (var c in checks)
             SystemMessage?.Invoke(c);
 
-        var psi = new ProcessStartInfo
-        {
-            WorkingDirectory = workDir,
-            UseShellExecute = false,
-            CreateNoWindow = true,
-            RedirectStandardOutput = true,
-            RedirectStandardError = true,
-        };
-        if (OperatingSystem.IsWindows())
-        {
-            // Unix 上设置 Standard*Encoding 不受支持，保持默认 UTF-8
-            psi.StandardOutputEncoding = new UTF8Encoding(false);
-            psi.StandardErrorEncoding = new UTF8Encoding(false);
-        }
-
+        var psi = CreateBaseStartInfo(workDir);
         try
         {
             ApplyCommand(psi);
@@ -168,20 +200,6 @@ public sealed class ServiceSession
             SystemMessage?.Invoke($"无法解析启动命令：{ex.Message}");
             SetState(SessionState.Stopped);
             return;
-        }
-
-        psi.Environment["NO_COLOR"] = "1";
-        psi.Environment["FORCE_COLOR"] = "0";
-        // 从 Finder 启动时继承的 PATH 很窄（只有 /usr/bin:/bin:/usr/sbin:/sbin），
-        // 注入登录 shell 的完整 PATH，子进程才能找到 dotnet / npm / node / docker。
-        psi.Environment["PATH"] = ShellEnvironment.Path;
-
-        // 按框架档案注入开发环境变量（如 ASPNETCORE_ENVIRONMENT=Development）；
-        // 系统环境或 launchSettings 已提供的变量保持原值。
-        foreach (var kv in Def.Profile.Environment)
-        {
-            if (!psi.Environment.ContainsKey(kv.Key))
-                psi.Environment[kv.Key] = kv.Value;
         }
 
         try
@@ -227,7 +245,12 @@ public sealed class ServiceSession
             throw new InvalidOperationException("未配置启动命令（Services[].Command）");
 
         // 非 dotnet 命令统一经平台 shell 执行，才能解析 npm.cmd 等包装脚本与 PATH
-        var script = $"{command} {args}".Trim();
+        ApplyShellCommand(psi, $"{command} {args}".Trim());
+    }
+
+    /// <summary>用平台 shell 执行一条脚本：Windows <c>cmd.exe /d /c</c>，macOS/Linux <c>/bin/sh -c</c>。</summary>
+    private static void ApplyShellCommand(ProcessStartInfo psi, string script)
+    {
         if (OperatingSystem.IsWindows())
         {
             psi.FileName = ResolveCmdExecutable();
@@ -239,6 +262,193 @@ public sealed class ServiceSession
             psi.ArgumentList.Add("-c");
             psi.ArgumentList.Add(script);
         }
+    }
+
+    /// <summary>
+    /// 统一构造子进程启动信息：工作目录、输出重定向、Windows UTF-8 编码，
+    /// 以及 NO_COLOR、登录 shell 的完整 PATH 与框架默认环境变量。
+    /// </summary>
+    private ProcessStartInfo CreateBaseStartInfo(string workDir)
+    {
+        var psi = new ProcessStartInfo
+        {
+            WorkingDirectory = workDir,
+            UseShellExecute = false,
+            CreateNoWindow = true,
+            RedirectStandardOutput = true,
+            RedirectStandardError = true,
+        };
+        if (OperatingSystem.IsWindows())
+        {
+            // Unix 上设置 Standard*Encoding 不受支持，保持默认 UTF-8
+            psi.StandardOutputEncoding = new UTF8Encoding(false);
+            psi.StandardErrorEncoding = new UTF8Encoding(false);
+        }
+
+        psi.Environment["NO_COLOR"] = "1";
+        psi.Environment["FORCE_COLOR"] = "0";
+        // 从 Finder 启动时继承的 PATH 很窄（只有 /usr/bin:/bin:/usr/sbin:/sbin），
+        // 注入登录 shell 的完整 PATH，子进程才能找到 dotnet / npm / node / docker。
+        psi.Environment["PATH"] = ShellEnvironment.Path;
+
+        // 按框架档案注入开发环境变量（如 ASPNETCORE_ENVIRONMENT=Development）；
+        // 系统环境或 launchSettings 已提供的变量保持原值。
+        foreach (var kv in Def.Profile.Environment)
+        {
+            if (!psi.Environment.ContainsKey(kv.Key))
+                psi.Environment[kv.Key] = kv.Value;
+        }
+        return psi;
+    }
+
+    /// <summary>
+    /// 启动前按需安装依赖（Node 工程）：有 <c>package.json</c> 且 <c>node_modules</c> 不存在/为空时，
+    /// 执行安装命令并把输出实时转发到本会话日志。返回 false 表示安装失败、应中止启动。
+    /// 命令优先级：部署配置的「安装命令」→ 框架档案默认 → 按 lockfile/包管理器推导的 <c>pm install</c>。
+    /// </summary>
+    private async Task<bool> EnsureDependenciesAsync(string workDir)
+    {
+        // 本次会话里已经装成功过就不再重复执行（零依赖工程 npm install 也不一定生成 node_modules）
+        if (_dependenciesEnsured || !Def.AutoInstall || !NeedsDependencyInstall(workDir))
+            return true;
+
+        var install = ResolveInstallCommand(workDir);
+        if (install.Length == 0)
+        {
+            SystemMessage?.Invoke("提示：node_modules 不存在，且未配置安装命令（可在服务设置的「部署 → 安装命令」里填写）");
+            return true;
+        }
+
+        SetState(SessionState.Installing);
+        SystemMessage?.Invoke($"依赖需要安装/更新，先执行：{install}");
+
+        var psi = CreateBaseStartInfo(workDir);
+        ApplyShellCommand(psi, install);
+
+        // 安装进程单独记录：Stop 时若主进程还没起，也能中断安装。
+        var proc = new Process { StartInfo = psi, EnableRaisingEvents = true };
+        _installProc = proc;
+        try
+        {
+            proc.OutputDataReceived += (_, e) => Emit(e.Data);
+            proc.ErrorDataReceived += (_, e) => Emit(e.Data);
+            proc.Start();
+            proc.BeginOutputReadLine();
+            proc.BeginErrorReadLine();
+            SystemMessage?.Invoke($"依赖安装进程 PID={proc.Id}");
+            await proc.WaitForExitAsync();
+        }
+        catch (Exception ex)
+        {
+            SystemMessage?.Invoke($"依赖安装执行失败：{ex.Message}");
+            return false;
+        }
+        finally
+        {
+            _installProc = null;
+        }
+
+        if (proc.ExitCode != 0)
+        {
+            SystemMessage?.Invoke(_killRequested
+                ? "依赖安装已中断，已中止启动"
+                : $"依赖安装失败（退出码 {proc.ExitCode}），已中止启动");
+            return false;
+        }
+
+        _dependenciesEnsured = true;
+        SystemMessage?.Invoke("依赖安装完成。");
+        return true;
+    }
+
+    /// <summary>依赖清单文件：其中任意一个比「安装标记」新，就认为依赖需要重装（如刚 git pull）。</summary>
+    private static readonly string[] DependencyInputs =
+    {
+        "package.json", "package-lock.json", "npm-shrinkwrap.json",
+        "pnpm-lock.yaml", "yarn.lock", "bun.lockb", "bun.lock",
+    };
+
+    /// <summary>各包管理器安装成功后写下的标记文件（修改时间 = 上次安装时间）。</summary>
+    private static readonly string[] DependencyMarkers =
+    {
+        Path.Combine("node_modules", ".package-lock.json"),   // npm
+        Path.Combine("node_modules", ".modules.yaml"),        // pnpm
+        Path.Combine("node_modules", ".yarn-integrity"),      // yarn
+    };
+
+    /// <summary>
+    /// 是否需要先装依赖：有 package.json，但 node_modules 不存在/为空；
+    /// 或者 node_modules 里的安装标记比 package.json / lockfile 旧（依赖清单变过，例如刚拉完代码）。
+    /// </summary>
+    private static bool NeedsDependencyInstall(string workDir)
+    {
+        if (!File.Exists(Path.Combine(workDir, "package.json")))
+            return false;
+
+        var modules = Path.Combine(workDir, "node_modules");
+        if (!Directory.Exists(modules))
+            return true;
+
+        try
+        {
+            if (!Directory.EnumerateFileSystemEntries(modules).Any())
+                return true;
+
+            // 找得到安装标记才做“是否过期”判断；找不到（如手动拷贝的 node_modules）不折腾。
+            var marker = DependencyMarkers
+                .Select(m => Path.Combine(workDir, m))
+                .FirstOrDefault(File.Exists);
+            if (marker is null)
+                return false;
+
+            var installedAt = File.GetLastWriteTimeUtc(marker);
+            foreach (var input in DependencyInputs)
+            {
+                var path = Path.Combine(workDir, input);
+                if (File.Exists(path) && File.GetLastWriteTimeUtc(path) > installedAt)
+                    return true;
+            }
+            return false;
+        }
+        catch
+        {
+            return false;
+        }
+    }
+
+    /// <summary>
+    /// 本地安装依赖的命令：部署配置的「安装命令」→ 框架档案默认 → 按包管理器推导。
+    /// 包管理器优先看 lockfile（pnpm-lock.yaml / yarn.lock / bun.lockb / package-lock.json），
+    /// 其次用框架档案的 PackageManager，前端工程兜底 npm。
+    /// </summary>
+    private string ResolveInstallCommand(string workDir)
+    {
+        var explicitCmd = (Def.Deploy?.InstallCommand ?? "").Trim();
+        if (explicitCmd.Length > 0)
+            return explicitCmd;
+
+        var profile = Def.Profile;
+        if (!string.IsNullOrWhiteSpace(profile.InstallCommand))
+            return profile.InstallCommand.Trim();
+
+        var pm = DetectPackageManager(workDir);
+        if (pm.Length == 0)
+            pm = (profile.PackageManager ?? "").Trim();
+        if (pm.Length == 0 && profile.Frontend)
+            pm = "npm";
+        return pm.Length == 0 ? "" : $"{pm} install";
+    }
+
+    /// <summary>按工程里的 lockfile 推断包管理器；都找不到返回空。</summary>
+    private static string DetectPackageManager(string workDir)
+    {
+        bool Has(string name) => File.Exists(Path.Combine(workDir, name));
+
+        if (Has("pnpm-lock.yaml")) return "pnpm";
+        if (Has("yarn.lock")) return "yarn";
+        if (Has("bun.lockb") || Has("bun.lock")) return "bun";
+        if (Has("package-lock.json") || Has("npm-shrinkwrap.json")) return "npm";
+        return "";
     }
 
     private static string ResolveDotNetExecutable()
@@ -282,7 +492,9 @@ public sealed class ServiceSession
             yield return $"提示：目录中未找到该框架的特征文件（{string.Join(" / ", profile.Markers)}），请检查工作目录与工作区根目录设置";
         if (File.Exists(Path.Combine(workDir, "package.json"))
             && !Directory.Exists(Path.Combine(workDir, "node_modules")))
-            yield return "提示：未找到 node_modules，请先在工程目录执行依赖安装";
+            yield return def.AutoInstall
+                ? "提示：仍未找到 node_modules（若已执行安装命令，请检查其输出；零依赖工程可忽略）"
+                : "提示：未找到 node_modules，请先在工程目录执行依赖安装（或勾选本服务的「启动前装依赖」）";
     }
 
     /// <summary>
@@ -706,6 +918,11 @@ public sealed class ServiceSession
 
     public void Dispose()
     {
+        if (_installProc is { HasExited: false } installing)
+        {
+            try { installing.Kill(entireProcessTree: true); } catch { /* 已退出 */ }
+        }
+
         if (_proc is { HasExited: false } p)
         {
             try

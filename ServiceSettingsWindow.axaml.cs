@@ -24,6 +24,7 @@ public sealed class EditableServiceRow : INotifyPropertyChanged
     private string _workingDirectory = "";
     private string _portsText = "";
     private bool _autoStart = true;
+    private bool _autoInstall = true;
 
     private FrameworkProfile _framework = Frameworks.Get(Frameworks.CustomKey);
     private bool? _deployEnabled;
@@ -67,6 +68,9 @@ public sealed class EditableServiceRow : INotifyPropertyChanged
 
     public string PortsText { get => _portsText; set { _portsText = value; OnChanged(); } }
     public bool AutoStart { get => _autoStart; set { _autoStart = value; OnChanged(); } }
+
+    /// <summary>启动前自动安装依赖（仅缺 node_modules 时触发）。</summary>
+    public bool AutoInstall { get => _autoInstall; set { _autoInstall = value; OnChanged(); } }
 
     /// <summary>框架类型；赋新值时自动套用该框架的默认命令/端口/部署配置。</summary>
     public FrameworkProfile SelectedFramework
@@ -159,6 +163,7 @@ public sealed class EditableServiceRow : INotifyPropertyChanged
             _workingDirectory = d.WorkingDirectory,
             _portsText = string.Join(",", d.Ports ?? Array.Empty<int>()),
             _autoStart = d.AutoStart,
+            _autoInstall = d.AutoInstall,
             _framework = Frameworks.Get(d.Framework),
             _deployEnabled = d.Deploy.Enabled,
             _deployKind = DeployKinds.Get(d.Deploy.Kind),
@@ -191,6 +196,7 @@ public sealed class EditableServiceRow : INotifyPropertyChanged
         WorkingDirectory = WorkingDirectory ?? "",
         Url = (Url ?? "").Trim(),
         AutoStart = AutoStart,
+        AutoInstall = AutoInstall,
         Ports = ports,
         Deploy = new DeployConfig
         {
