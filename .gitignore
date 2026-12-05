@@ -1,17 +1,14 @@
 # build outputs
-bin/
-obj/
 .build/
+.swiftpm/
+build/
 release/
 dist/
 
-# publish artifacts
-publish/
 *.app
 
 # user/config
 config.json
-appsettings.Development.json
 *.local
 
 # IDE

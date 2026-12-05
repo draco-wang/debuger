@@ -1,24 +1,58 @@
 #!/usr/bin/env bash
-# 打包 macOS 独立应用（自包含发布 + .app 包 + ad-hoc 签名）
+# 编译并组装原生 SwiftUI debuger.app
 #
-# 用法：./build.sh [RID] [输出目录]
-#   RID     默认 osx-arm64（Apple 芯片）；Intel 机器用 osx-x64
-#   输出目录 默认 /Applications（写入需要权限时用 sudo 运行本脚本）
-#
-# 说明：发布为 self-contained，目标机器无需安装 .NET；
-#       配置不写进 .app 包（写包内会导致签名失效），程序首次运行会把包里的
-#       appsettings.json 模板复制到 ~/.config/LaunchDeck/。
-#       .app 的组装逻辑在 packaging/macos/make-app.sh，GitHub Actions 发布流程复用同一脚本。
+# 用法：./build.sh [输出目录]
+#   默认输出到仓库的 dist/
+#   安装到系统应用目录：./build.sh /Applications
 set -euo pipefail
 cd "$(dirname "$0")"
 
-RID="${1:-osx-arm64}"
-OUT_DIR="${2:-/Applications}"
-STAGE="$(mktemp -d)"
-trap 'rm -rf "$STAGE"' EXIT
+OUT_DIR="${1:-$PWD/dist}"
+BUILD_DIR="${BUILD_DIR:-$PWD/build}"
+mkdir -p "$OUT_DIR" "$BUILD_DIR"
 
-echo "[1/2] 发布 $RID …"
-dotnet publish LaunchDeck.csproj -c Release -r "$RID" --self-contained true -o "$STAGE/publish" --nologo -v q
+SDK=""
+if [ -z "$SDK" ]; then
+    for candidate in \
+        /Library/Developer/CommandLineTools/SDKs/MacOSX26.5.sdk \
+        /Library/Developer/CommandLineTools/SDKs/MacOSX26.sdk \
+        "$(xcrun --sdk macosx --show-sdk-path 2>/dev/null || true)"
+    do
+        if [ -n "$candidate" ] && [ -d "$candidate" ]; then
+            SDK="$candidate"
+            break
+        fi
+    done
+fi
+
+if [ -z "$SDK" ] || [ ! -d "$SDK" ]; then
+    echo "找不到可用的 macOS SDK" >&2
+    exit 1
+fi
+
+VERSION="${BUILD_VERSION:-4.0.0}"
+BUILD_ARCHS="${BUILD_ARCHS:-$(uname -m)}"
+BINARIES=()
+for ARCH in $BUILD_ARCHS; do
+    case "$ARCH" in
+        arm64) TARGET="arm64-apple-macos14.0" ;;
+        x86_64) TARGET="x86_64-apple-macos14.0" ;;
+        *) echo "不支持的架构：$ARCH" >&2; exit 1 ;;
+    esac
+    BINARY="$BUILD_DIR/debuger-$ARCH"
+    echo "[1/2] 编译 Swift（${ARCH}，SDK $(basename "$SDK")）…"
+    swiftc -swift-version 5 -O -parse-as-library \
+        -target "$TARGET" -sdk "$SDK" \
+        Sources/debuger/*.swift \
+        -o "$BINARY"
+    BINARIES+=("$BINARY")
+done
+
+if [ "${#BINARIES[@]}" -gt 1 ]; then
+    lipo -create "${BINARIES[@]}" -output "$BUILD_DIR/debuger"
+else
+    cp "${BINARIES[0]}" "$BUILD_DIR/debuger"
+fi
 
 echo "[2/2] 组装 .app …"
-packaging/macos/make-app.sh "$STAGE/publish" "$OUT_DIR"
+packaging/macos/make-swift-app.sh "$BUILD_DIR/debuger" "$OUT_DIR" "$VERSION"

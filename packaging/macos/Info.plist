@@ -3,13 +3,13 @@
 <plist version="1.0">
 <dict>
     <key>CFBundleName</key>
-    <string>LaunchDeck</string>
+    <string>debuger</string>
     <key>CFBundleDisplayName</key>
-    <string>LaunchDeck</string>
+    <string>debuger</string>
     <key>CFBundleIdentifier</key>
-    <string>com.draco.launchdeck</string>
+    <string>com.draco.debuger</string>
     <key>CFBundleExecutable</key>
-    <string>LaunchDeck</string>
+    <string>debuger</string>
     <key>CFBundlePackageType</key>
     <string>APPL</string>
     <key>CFBundleShortVersionString</key>
