@@ -1,0 +1,83 @@
+name: Release App
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-app
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: macos-15
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Resolve version
+        shell: bash
+        run: |
+          LATEST="$(git ls-remote --tags origin 'refs/tags/v*' \
+            | awk '{
+                tag = $2
+                sub("refs/tags/v", "", tag)
+                sub(/\^\{\}$/, "", tag)
+                if (tag ~ /^[0-9]+\.[0-9]+\.[0-9]+$/) print tag
+              }' \
+            | sort -t. -k1,1n -k2,2n -k3,3n \
+            | tail -n 1)"
+          if [[ -z "$LATEST" ]]; then
+            VERSION="4.0.0"
+          else
+            IFS=. read -r MAJOR MINOR PATCH <<< "$LATEST"
+            VERSION="$MAJOR.$MINOR.$((PATCH + 1))"
+          fi
+          echo "VERSION=$VERSION" >> "$GITHUB_ENV"
+          echo "RELEASE_TAG=v$VERSION" >> "$GITHUB_ENV"
+
+      - name: Build application
+        shell: bash
+        env:
+          BUILD_ARCHS: arm64 x86_64
+          BUILD_DIR: ${{ runner.temp }}/build
+        run: |
+          chmod +x build.sh packaging/macos/make-swift-app.sh
+          BUILD_VERSION="$VERSION" ./build.sh "$RUNNER_TEMP/output"
+          ditto -c -k --sequesterRsrc --keepParent \
+            "$RUNNER_TEMP/output/debuger.app" \
+            "$RUNNER_TEMP/debuger-macos-universal.zip"
+          shasum -a 256 "$RUNNER_TEMP/debuger-macos-universal.zip" \
+            > "$RUNNER_TEMP/debuger-macos-universal.zip.sha256"
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: debuger-macos-universal
+          path: |
+            ${{ runner.temp }}/debuger-macos-universal.zip
+            ${{ runner.temp }}/debuger-macos-universal.zip.sha256
+
+      - name: Publish release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          ASSETS=(
+            "$RUNNER_TEMP/debuger-macos-universal.zip"
+            "$RUNNER_TEMP/debuger-macos-universal.zip.sha256"
+          )
+          if gh release view "$RELEASE_TAG" >/dev/null 2>&1; then
+            gh release upload "$RELEASE_TAG" "${ASSETS[@]}" --clobber
+          else
+            gh release create "$RELEASE_TAG" "${ASSETS[@]}" \
+              --target "$GITHUB_SHA" \
+              --title "debuger $RELEASE_TAG" \
+              --latest \
+              --generate-notes
+          fi

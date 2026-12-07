@@ -1,0 +1,82 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024" role="img" aria-label="debuger 调试工作台">
+  <title>debuger</title>
+  <defs>
+    <!-- 背景：深靛蓝到近黑 -->
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#303561"/>
+      <stop offset="0.55" stop-color="#1A1D33"/>
+      <stop offset="1" stop-color="#0B0D18"/>
+    </linearGradient>
+
+    <!-- 火箭机身 -->
+    <linearGradient id="body" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FFFFFF"/>
+      <stop offset="1" stop-color="#C9D2E6"/>
+    </linearGradient>
+
+    <!-- 尾焰 -->
+    <linearGradient id="flame" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FDE047"/>
+      <stop offset="0.55" stop-color="#FB923C"/>
+      <stop offset="1" stop-color="#EF4444" stop-opacity="0.15"/>
+    </linearGradient>
+
+    <!-- 火箭背后的辉光 -->
+    <radialGradient id="glow" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#38BDF8" stop-opacity="0.40"/>
+      <stop offset="1" stop-color="#38BDF8" stop-opacity="0"/>
+    </radialGradient>
+
+    <!-- 卡片柔和投影 -->
+    <filter id="soft" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="20"/>
+    </filter>
+
+    <clipPath id="squircle">
+      <rect x="64" y="64" width="896" height="896" rx="214"/>
+    </clipPath>
+  </defs>
+
+  <!-- 底：圆角方 -->
+  <rect x="64" y="64" width="896" height="896" rx="214" fill="url(#bg)"/>
+  <rect x="70" y="70" width="884" height="884" rx="208" fill="none"
+        stroke="#FFFFFF" stroke-opacity="0.08" stroke-width="6"/>
+
+  <g clip-path="url(#squircle)">
+    <!-- 终端卡片（带投影） -->
+    <rect x="176" y="318" width="672" height="440" rx="52" fill="#000000"
+          opacity="0.5" filter="url(#soft)"/>
+    <rect x="176" y="300" width="672" height="440" rx="52" fill="#0A0C16"
+          stroke="#3B4166" stroke-width="6"/>
+    <line x1="176" y1="410" x2="848" y2="410" stroke="#3B4166" stroke-width="6"/>
+    <circle cx="248" cy="355" r="17" fill="#FF5F57"/>
+    <circle cx="306" cy="355" r="17" fill="#FEBC2E"/>
+    <circle cx="364" cy="355" r="17" fill="#28C840"/>
+
+    <!-- 提示符 >_ -->
+    <path d="M262 488 L342 548 L262 608" fill="none" stroke="#34D399"
+          stroke-width="36" stroke-linecap="round" stroke-linejoin="round"/>
+    <rect x="386" y="574" width="152" height="36" rx="10" fill="#34D399"/>
+
+    <!-- 起飞的火箭 -->
+    <g transform="translate(772 322) rotate(45) scale(0.9)">
+      <circle cx="0" cy="-20" r="190" fill="url(#glow)"/>
+
+      <!-- 尾焰 -->
+      <path d="M-30 126 C-26 168 -12 192 0 216 C12 192 26 168 30 126 Z" fill="url(#flame)"/>
+      <path d="M-15 126 C-13 156 -6 172 0 190 C6 172 13 156 15 126 Z" fill="#FEF3C7"/>
+
+      <!-- 尾翼 -->
+      <path d="M-44 58 L-98 128 L-34 128 Z" fill="#F97316"/>
+      <path d="M44 58 L98 128 L34 128 Z" fill="#F97316"/>
+
+      <!-- 机身 -->
+      <path d="M0 -150 C42 -108 60 -46 60 18 C60 68 48 104 36 126
+               L-36 126 C-48 104 -60 68 -60 18 C-60 -46 -42 -108 0 -150 Z"
+            fill="url(#body)"/>
+
+      <!-- 舷窗 -->
+      <circle cx="0" cy="-12" r="32" fill="#0A0C16" stroke="#38BDF8" stroke-width="12"/>
+    </g>
+  </g>
+</svg>
